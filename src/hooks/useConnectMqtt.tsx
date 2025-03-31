@@ -1,0 +1,49 @@
+import mqtt from "mqtt";
+import { useEffect, useRef } from "react";
+
+const useConnectMqtt = (topic: string, callback: (message: string) => void) => {
+  const clientRef = useRef<mqtt.MqttClient | null>(null);
+  console.log(clientRef, topic);
+  useEffect(() => {
+    if (!clientRef.current) {
+      clientRef.current = mqtt.connect("ws://localhost:6060", {
+        username: "Marwan",
+        password: "maam1221",
+      });
+
+      console.log("Connecting to MQTT broker...");
+
+      clientRef.current.on("connect", () => {
+        console.log(`Connected to MQTT broker, subscribing to topic: ${topic}`);
+        clientRef.current?.subscribe(topic, (err) => {
+          if (err) {
+            console.error(`Failed to subscribe to topic: ${topic}`, err);
+          }
+        });
+      });
+
+      clientRef.current.on("message", (topic, message) => {
+        console.log("Received message from topic:", topic);
+        callback(message.toString());
+      });
+
+      clientRef.current.on("error", (err) => {
+        console.error("MQTT Error:", err);
+      });
+
+      clientRef.current.on("disconnect", () => {
+        console.warn("Disconnected from MQTT broker");
+      });
+    }
+
+    return () => {
+      if (clientRef.current) {
+        console.log("Disconnecting from MQTT broker...");
+        clientRef.current.end();
+        clientRef.current = null;
+      }
+    };
+  }, [topic]);
+};
+
+export default useConnectMqtt;
