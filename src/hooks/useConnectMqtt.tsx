@@ -3,12 +3,16 @@ import { useEffect, useRef } from "react";
 
 const useConnectMqtt = (topic: string, callback: (message: string) => void) => {
   const clientRef = useRef<mqtt.MqttClient | null>(null);
-  console.log(clientRef, topic);
+
+  // Environment variables for MQTT connection
+  const username = import.meta.env.VITE_MQTT_USERNAME;
+  const password = import.meta.env.VITE_MQTT_PASSWORD;
+
   useEffect(() => {
     if (!clientRef.current) {
       clientRef.current = mqtt.connect("ws://localhost:6060", {
-        username: "Marwan",
-        password: "maam1221",
+        username,
+        password,
       });
 
       console.log("Connecting to MQTT broker...");

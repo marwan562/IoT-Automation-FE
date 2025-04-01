@@ -4,7 +4,7 @@ import { ReactNode } from "react";
 export type Operator = ">=" | "<=" | "==" | ">" | "<"; // Extendable list of operators
 
 export type Condition = {
-  [key in Operator]?: [Variable, string]; // Operator maps to a tuple
+  [key in string]?: [Variable, string]; // Operator maps to a tuple
 };
 
 type Variable = {
@@ -15,6 +15,7 @@ interface TSensorLabel {
   label: string;
   topic: string;
   value: ReactNode;
+  operator: Operator;
   if: Condition[];
   [key: string]: unknown;
 }
@@ -45,3 +46,7 @@ type CustomNode =
   | ActuatorNode;
 
 export type AppNode = BuiltInNode | CustomNode;
+
+// general types
+
+export type Operations = "text" | "number";

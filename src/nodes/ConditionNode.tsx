@@ -1,39 +1,86 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { Condition, Operator, type ConditionNode } from "./types";
-import { useRef } from "react";
+import { Operations, Operator, type ConditionNode } from "./types";
+import { useEffect, useRef, useState } from "react";
 
+const operations: Operations[] = ["number", "text"];
+const operators = [">=", "<=", "==", ">", "<", "!="];
+
+const convert_operations: Record<Operations, (value: any) => any> = {
+  number: Number,
+  text: String,
+};
 const ConditionNode = ({ data, id }: NodeProps<ConditionNode>) => {
-  const operatorRef = useRef<HTMLSelectElement>(null); // Ref for the operator dropdown
-  const thresholdRef = useRef<HTMLInputElement>(null); // Ref for the threshold input
   const firstCondition = data.if[0];
+  const operator = data.operator as Operator;
 
-  let operatorKey = Object.keys(firstCondition)[0] as keyof Condition;
+  const [convertOperation, setConvertOperation] =
+    useState<Operations>("number");
+  const [thresholdValue, setThresholdValue] = useState<string | number>(
+    firstCondition[operator as Operator]?.[1] ?? ""
+  );
 
-  console.log("operator", firstCondition[operatorKey]?.[1]);
+  const operationRef = useRef<HTMLSelectElement>(null);
+  const operatorRef = useRef<HTMLSelectElement>(null);
+  const thresholdRef = useRef<HTMLInputElement>(null);
+
+  const handleConvertOperation = (
+    event: React.ChangeEvent<HTMLSelectElement>
+  ) => {
+    const selectedOperation = event.target.value as Operations;
+    setConvertOperation(selectedOperation);
+  };
 
   const handleConditionChange = () => {
     if (operatorRef.current && thresholdRef.current) {
-      // Update the node's condition dynamically
       const selectedOperator = operatorRef.current.value as Operator;
-      const thresholdValue = thresholdRef.current.value;
+      const inputValue = thresholdRef.current.value;
 
-      if (firstCondition[operatorKey]) {
-        firstCondition[operatorKey][1] = thresholdValue;
+      // Update the condition dynamically
+      if (firstCondition[operator]) {
+        firstCondition[operator][1] =
+          convert_operations[convertOperation](inputValue);
+        setThresholdValue(firstCondition[operator][1]);
       }
 
-      operatorKey = selectedOperator;
-
-      alert(
-        `Operator: ${operatorKey}, Threshold: ${firstCondition[operatorKey]?.[1]}`
-      );
+      data.operator = selectedOperator;
+      // Update state
     }
   };
+
+  useEffect(() => {
+    if (firstCondition[operator]) {
+      const value = firstCondition[operator][1];
+      const type = typeof value;
+
+      // Dynamically set the convertOperation based on the type of the value
+      if (type === "string") {
+        setConvertOperation("text");
+      } else if (type === "number") {
+        setConvertOperation("number");
+      }
+
+      setThresholdValue(value); // Set the initial threshold value
+    }
+  }, [data.operator, firstCondition]);
 
   return (
     <div style={{ textAlign: "start" }} className="react-flow__node-default">
       <ul style={{ listStyleType: "none" }}>
         <li>Id: {id}</li>
         <li>
+          <span>Type Operations:</span>
+          <select
+            ref={operationRef}
+            value={convertOperation} // Use value instead of defaultValue
+            onChange={handleConvertOperation}
+            className="ml-2 border rounded px-1"
+          >
+            {operations.map((op) => (
+              <option key={op} value={op}>
+                {op}
+              </option>
+            ))}
+          </select>
           <span>Condition:</span>
           <select
             ref={operatorRef}
@@ -41,17 +88,17 @@ const ConditionNode = ({ data, id }: NodeProps<ConditionNode>) => {
             onChange={handleConditionChange}
             className="ml-2 border rounded px-1"
           >
-            <option value=">=">{">="}</option>
-            <option value="<=">{"<="}</option>
-            <option value=">">{">"}</option>
-            <option value="<">{"<"}</option>
-            <option value="==">{"=="}</option>
-            <option value="!=">{"!="}</option>
+            {operators.map((op) => (
+              <option key={op} value={op}>
+                {op}
+              </option>
+            ))}
           </select>
           <input
             ref={thresholdRef}
-            type="number"
-            defaultValue={firstCondition[operatorKey]?.[1]}
+            type={convertOperation} // Dynamically set the input type
+            value={thresholdValue} // Use value instead of defaultValue
+            onChange={(e) => setThresholdValue(e.target.value)} // Update state on change
             onBlur={handleConditionChange}
             className="ml-2 border rounded px-1 w-16"
           />

@@ -1,4 +1,3 @@
-"use client";
 import { useCallback, useEffect, useRef, useState } from "react";
 import {
   ReactFlow,
@@ -10,21 +9,19 @@ import {
   useEdgesState,
   type OnConnect,
 } from "@xyflow/react";
-import axios from "axios";
 import "@xyflow/react/dist/style.css";
-import ContextMenu from "./components/ContextMenu";
-
 import { nodeTypes } from "./nodes";
 import { edgeTypes } from "./edges";
-import { SquareDashedMousePointer } from "lucide-react";
+import ContextMenu from "./components/ContextMenu";
 import { TContextMenu } from "./types";
 import { Node } from "@xyflow/react";
+import axios from "axios";
 
 export default function App() {
   const [nodes, setNodes, onNodesChange] = useNodesState<any>([]);
   const [edges, setEdges, onEdgesChange] = useEdgesState<any>([]);
   const [menu, setContextMenu] = useState<TContextMenu | null>(null);
-  const ref = useRef(null);
+  const ref = useRef<HTMLDivElement>(null);
 
   const onConnect: OnConnect = useCallback(
     (connection) => {
@@ -35,10 +32,7 @@ export default function App() {
 
   const onNodeContextMenu = useCallback(
     (event: React.MouseEvent, node: Node) => {
-      // Prevent the native context menu from showing
       event.preventDefault();
-
-      // Calculate the position of the context menu relative to the viewport
       const pane = ref.current
         ? (ref.current as HTMLElement).getBoundingClientRect()
         : { width: 0, height: 0 };
@@ -60,10 +54,8 @@ export default function App() {
     [setContextMenu]
   );
 
-  // Close the context menu if it's open whenever the window is clicked.
   const onPaneClick = useCallback(() => setContextMenu(null), [setContextMenu]);
 
-  // Save the automation flow to the backend
   const saveAutomation = async () => {
     const automationData = { nodes, edges };
     const checkAutomation = await axios.post(
@@ -73,6 +65,51 @@ export default function App() {
     alert("Automation Saved!");
     console.log(checkAutomation.data);
   };
+
+  const onDragStart = (event: React.DragEvent, nodeType: string) => {
+    event.dataTransfer.setData("application/reactflow", nodeType);
+    event.dataTransfer.effectAllowed = "move";
+  };
+
+  const onDrop = useCallback(
+    (event: React.DragEvent) => {
+      event.preventDefault();
+
+      const reactFlowBounds = ref.current?.getBoundingClientRect();
+      const type = event.dataTransfer.getData("application/reactflow");
+      const position = {
+        x: reactFlowBounds ? event.clientX - reactFlowBounds.left : 0,
+        y: reactFlowBounds ? event.clientY - reactFlowBounds.top : 0,
+      };
+
+      const newNode = {
+        id: `${type}-${Date.now()}`,
+        type,
+        position,
+        data:
+          type === "condition"
+            ? {
+                label: "Condition Node",
+                if: [
+                  {
+                    "==": [
+                      {
+                        var: "payload",
+                      },
+                      0,
+                    ],
+                  },
+                ], // Example structure
+                operator: "==",
+              }
+            : { label: `${type} Node` }, // Default for other node types
+      };
+
+      setNodes((nds) => nds.concat(newNode));
+    },
+    [setNodes]
+  );
+
   const deleteNode = useCallback(
     (id: string) => {
       setNodes((nodes) => nodes.filter((node) => node.id !== id));
@@ -95,13 +132,13 @@ export default function App() {
           id: `${id}-duplicate`, // Create a new unique ID
           data: {
             ...nodeToDuplicate.data,
-            label: `${nodeToDuplicate.data.label} (Copy)`, // Update the label
+            label: `${nodeToDuplicate.data.label}`, // Update the label
           },
           // Duplicate the node's position with a slight offset
           // to avoid overlap with the original node
           position: {
-            x: nodeToDuplicate.position.x + 50, // Offset the position slightly
-            y: nodeToDuplicate.position.y + 50,
+            x: nodeToDuplicate.position.x + 100, // Offset the position slightly
+            y: nodeToDuplicate.position.y + 100,
           },
         };
 
@@ -112,6 +149,10 @@ export default function App() {
     [setNodes]
   );
 
+  const onDragOver = (event: React.DragEvent) => {
+    event.preventDefault();
+    event.dataTransfer.dropEffect = "move";
+  };
   useEffect(() => {
     const ws = new WebSocket("ws://localhost:8080/"); // ✅ Connect to WebSocket
 
@@ -133,51 +174,70 @@ export default function App() {
 
     return () => ws.close(); // Cleanup WebSocket on unmount
   }, []);
-
   return (
-    <>
-      <div
-        className={` p-2 flex justify-center items-center ${
-          nodes.length < 0 ? "bg-red-200" : "  "
-        }}`}
-      >
-        <button
-          className={`${
-            nodes.length === 0 ? "bg-red-300" : "bg-cyan-400"
-          } relative flex flex-row gap-2 border-2 py-1 px-2 rounded-md m-2 group  transition-all duration-200 cursor-pointer disabled:cursor-not-allowed hover:border-red-200 disabled:text-red-500`}
-          disabled={nodes.length === 0}
-          onClick={saveAutomation}
-          style={{ marginBottom: 10 }}
+    <div className="flex h-screen">
+      {/* Sidebar */}
+      <div className="w-1/4 bg-gray-100 p-4 border-r border-gray-300">
+        <h2 className="text-lg font-bold mb-4">Nodes</h2>
+        <div
+          className="p-2 bg-blue-200 rounded-md mb-2 cursor-pointer"
+          draggable
+          onDragStart={(event) => onDragStart(event, "sensor")}
         >
-          <SquareDashedMousePointer />
+          Sensor Node
+        </div>
+        <div
+          className="p-2 bg-green-200 rounded-md mb-2 cursor-pointer"
+          draggable
+          onDragStart={(event) => onDragStart(event, "condition")}
+        >
+          Condition Node
+        </div>
+        <div
+          className="p-2 bg-red-200 rounded-md mb-2 cursor-pointer"
+          draggable
+          onDragStart={(event) => onDragStart(event, "actuator")}
+        >
+          Actuator Node
+        </div>
+        <button
+          onClick={saveAutomation}
+          className="mt-4 p-2 bg-blue-500 text-white rounded-md w-full"
+        >
           Save Automation
         </button>
       </div>
-      <ReactFlow
-        ref={ref}
-        nodes={nodes}
-        nodeTypes={nodeTypes}
-        onNodesChange={onNodesChange}
-        edges={edges}
-        edgeTypes={edgeTypes}
-        onEdgesChange={onEdgesChange}
-        onConnect={onConnect}
-        onPaneClick={onPaneClick}
-        onNodeContextMenu={onNodeContextMenu}
-        fitView
-      >
-        <Background />
-        <MiniMap />
-        <Controls />
-        {menu && (
-          <ContextMenu
-            onDelete={deleteNode}
-            onDuplicate={duplicateNode}
-            onClose={onPaneClick}
-            {...menu}
-          />
-        )}{" "}
-      </ReactFlow>
-    </>
+
+      {/* Main Canvas */}
+      <div className="flex-1">
+        <ReactFlow
+          ref={ref}
+          nodes={nodes}
+          nodeTypes={nodeTypes}
+          onNodesChange={onNodesChange}
+          edges={edges}
+          edgeTypes={edgeTypes}
+          onEdgesChange={onEdgesChange}
+          onConnect={onConnect}
+          onPaneClick={onPaneClick}
+          onNodeContextMenu={onNodeContextMenu}
+          onDrop={onDrop}
+          onDragOver={onDragOver}
+          fitView
+        >
+          <Background />
+          <MiniMap />
+          <Controls />
+          {menu && (
+            <ContextMenu
+              onDelete={deleteNode}
+              onDuplicate={duplicateNode}
+              onClose={onPaneClick}
+              {...menu}
+            />
+          )}
+        </ReactFlow>
+      </div>
+    </div>
   );
 }
