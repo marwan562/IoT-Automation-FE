@@ -12,6 +12,7 @@ import { edgeTypes } from "./edges";
 import ContextMenu from "./components/ContextMenu";
 import axios from "axios";
 import LeftSideDragNodes from "./components/LeftSideDragNodes";
+import RightSideMoreDetails from "./components/RightSideMoreDetails";
 import { AppState } from "./store/type";
 import { useShallow } from "zustand/shallow";
 import useStore from "./store";
@@ -19,6 +20,8 @@ import useStore from "./store";
 const selector = (state: AppState) => ({
   nodes: state.nodes,
   edges: state.edges,
+  onMoreDetails: state.onMoreDetails,
+  nodeDetails: state.nodeDetails,
   onNodesChange: state.onNodesChange,
   onEdgesChange: state.onEdgesChange,
   onConnect: state.onConnect,
@@ -30,6 +33,8 @@ const selector = (state: AppState) => ({
   onDrop: state.onDrop,
   setContextMenu: state.setContextMenu,
   contextMenu: state.contextMenu,
+  clearAutomation: state.clearAutomation,
+  closeMoreDetails: state.closeMoreDetails,
 });
 
 export default function App() {
@@ -49,6 +54,9 @@ export default function App() {
     onNodeContextMenu,
     contextMenu,
     setContextMenu,
+    clearAutomation,
+    onMoreDetails,
+    nodeDetails,
   } = useStore(useShallow(selector));
 
   const onNodeContextMenuCallback = useCallback(
@@ -84,7 +92,7 @@ export default function App() {
     event.dataTransfer.dropEffect = "move";
   };
 
-  useEffect(() => {
+   useEffect(() => {
     const ws = new WebSocket("ws://localhost:8080/"); // ✅ Connect to WebSocket
 
     ws.onmessage = (event) => {
@@ -107,12 +115,15 @@ export default function App() {
   }, [setNodes, setEdges]);
 
   return (
-    <div className="flex min-h-0 h-screen">
+    <div className=" relative flex min-h-0 h-screen">
       {/* Sidebar */}
-      <LeftSideDragNodes
-        onDragStart={onDragStart}
-        saveAutomation={saveAutomation}
-      />
+      <div className=" absolute left-0 z-10 w-fit">
+        <LeftSideDragNodes
+          clearAutomation={clearAutomation}
+          onDragStart={onDragStart}
+          saveAutomation={saveAutomation}
+        />
+      </div>
 
       {/* Main Canvas */}
       <div className="flex-1">
@@ -136,6 +147,7 @@ export default function App() {
           <Controls />
           {contextMenu && (
             <ContextMenu
+              onMoreDetails={onMoreDetails}
               onDelete={deleteNode}
               onDuplicate={duplicateNode}
               onClose={onPaneClick}
@@ -144,6 +156,8 @@ export default function App() {
           )}
         </ReactFlow>
       </div>
+      {/* Right Side */}
+      {nodeDetails && <RightSideMoreDetails {...nodeDetails} />}
     </div>
   );
 }

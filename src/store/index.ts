@@ -6,11 +6,12 @@ import { type AppState } from "./type";
 // this is our useStore hook that we can use in our components to get parts of the store and call actions
 const useStore = create<AppState>((set, get) => ({
   contextMenu: null,
+  nodeDetails: null,
+  nodes: [],
+  edges: [],
   setContextMenu: (contextMenu) => {
     set({ contextMenu });
   },
-  nodes: [],
-  edges: [],
   onNodesChange: (changes) => {
     set({
       nodes: applyNodeChanges(changes, get().nodes),
@@ -25,6 +26,28 @@ const useStore = create<AppState>((set, get) => ({
     set({
       edges: addEdge(connection, get().edges),
     });
+
+    // Get source node data
+    const sourceNode = get().nodes.find(
+      (node) => node.id === connection.source
+    );
+
+    if (sourceNode && sourceNode.type === "sensor") {
+      // Update target node's data
+      set({
+        nodes: get().nodes.map((node) =>
+          node.id === connection.target
+            ? {
+                ...node,
+                data: {
+                  ...node.data,
+                  value: sourceNode.data.value, // This is the value from the source node
+                },
+              }
+            : node
+        ),
+      });
+    }
   },
   setNodes: (nodes) => {
     set({ nodes });
@@ -107,6 +130,32 @@ const useStore = create<AppState>((set, get) => ({
     };
 
     set({ nodes: [...get().nodes, newNode] });
+  },
+  clearAutomation: () => {
+    set({ nodes: [], edges: [] });
+  },
+  onMoreDetails: (nodeId) => {
+    // Handle more details action here
+    set((state) => ({
+      nodeDetails: state.nodes.find((n) => n.id === nodeId),
+      contextMenu: null,
+    }));
+  },
+  closeMoreDetails: () => {
+    set({ nodeDetails: null });
+  },
+  updateNodeData: (id, data) => {
+    set({
+      nodes: get().nodes.map((node) => {
+        const updateNode = Object.assign(node.data, data);
+        return node.id === id
+          ? {
+              ...node,
+              data: updateNode,
+            }
+          : node;
+      }),
+    });
   },
 }));
 

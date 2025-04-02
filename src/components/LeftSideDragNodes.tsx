@@ -4,15 +4,20 @@ import { useState } from "react";
 type TProps = {
   onDragStart: (event: React.DragEvent, type: string) => void;
   saveAutomation: () => void;
+  clearAutomation: () => void;
 };
 
-const LeftSideDragNodes = ({ onDragStart, saveAutomation }: TProps) => {
+const LeftSideDragNodes = ({
+  onDragStart,
+  saveAutomation,
+  clearAutomation,
+}: TProps) => {
   const [open, setOpen] = useState(true);
 
   return (
     <div
-      style={{ width: open ? "0px" : "calc(1/4 * 100%)" }}
-      className="   relative transform transition-all duration-300 bg-gray-100 p-4 border-r border-gray-300"
+      style={{ width: open ? "0px" : "calc(1 * 100%)" }}
+      className="  h-screen  relative transform transition-all duration-300 bg-gray-100 p-4 border-r border-gray-300"
     >
       <button
         className="absolute  cursor-pointer hover:bg-gray-200 transform transition-all duration-200 -right-3 bg-gray-300 p-2 rounded-md"
@@ -44,12 +49,20 @@ const LeftSideDragNodes = ({ onDragStart, saveAutomation }: TProps) => {
           >
             Actuator Node
           </div>
-          <button
-            onClick={saveAutomation}
-            className="mt-4 p-2 bg-blue-500 text-white rounded-md w-full"
-          >
-            Save Automation
-          </button>
+          <div className="mt-4 space-y-2">
+            <button
+              onClick={saveAutomation}
+              className=" p-2 cursor-pointer bg-blue-500 text-white rounded-md w-full"
+            >
+              Save Automation
+            </button>
+            <button
+              onClick={clearAutomation}
+              className=" p-2 cursor-pointer bg-red-500 text-white rounded-md w-full"
+            >
+              Clear Automation
+            </button>
+          </div>
         </>
       )}
     </div>

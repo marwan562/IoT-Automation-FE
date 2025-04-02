@@ -15,13 +15,14 @@ interface TSensorLabel {
   label: string;
   topic: string;
   value: ReactNode;
-  operator: Operator;
-  if: Condition[];
   [key: string]: unknown;
 }
 
 interface TConditionLabel {
   label: string;
+  operator: Operator;
+  value: string;
+  if: Condition[];
   [key: string]: unknown;
 }
 
@@ -33,12 +34,12 @@ interface TActuatorLabel {
 }
 
 export type PositionLoggerNode = Node<{ label: string }, "position-logger">;
-export type DeviceLoggerNode = Node<TConditionLabel, "device-logger">;
+export type DeviceLoggerNode = Node<{ label: string }, "device-logger">;
 export type SensorsDeviceNode = Node<TSensorLabel, "sensor">;
-export type ConditionNode = Node<TSensorLabel, "condition">;
+export type ConditionNode = Node<TConditionLabel, "condition">;
 export type ActuatorNode = Node<TActuatorLabel, "actuator">;
 
-type CustomNode =
+export type CustomNode =
   | PositionLoggerNode
   | DeviceLoggerNode
   | SensorsDeviceNode

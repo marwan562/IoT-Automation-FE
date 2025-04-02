@@ -5,6 +5,7 @@ interface ContextMenuProps extends TContextMenu {
   onDelete: (id: string) => void;
   onDuplicate: (id: string) => void;
   onClose: () => void;
+  onMoreDetails: (id: string) => void;
 }
 
 const ContextMenu: React.FC<ContextMenuProps> = ({
@@ -12,6 +13,7 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
   onDelete,
   onDuplicate,
   onClose,
+  onMoreDetails,
   top,
   left,
   right,
@@ -35,19 +37,25 @@ const ContextMenu: React.FC<ContextMenuProps> = ({
     >
       <p className="mb-2 font-bold text-gray-600">Node Actions</p>
       <button
-        className="block w-full text-left px-3 py-2 mb-2 bg-gray-100 hover:bg-gray-200 rounded-md text-sm text-gray-700 transition-colors"
+        className="block cursor-pointer w-full text-left px-3 py-2 mb-2 bg-gray-100 hover:bg-gray-200 rounded-md text-sm text-gray-700 transition-colors"
         onClick={() => onDelete(id)}
       >
         Delete Node
       </button>
       <button
-        className="block w-full text-left px-3 py-2 mb-2 bg-gray-100 hover:bg-gray-200 rounded-md text-sm text-gray-700 transition-colors"
+        className="block cursor-pointer w-full text-left px-3 py-2 mb-2 bg-gray-100 hover:bg-gray-200 rounded-md text-sm text-gray-700 transition-colors"
         onClick={() => onDuplicate(id)}
       >
         Duplicate Node
       </button>
       <button
-        className="block w-full text-left px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-md text-sm text-gray-700 transition-colors"
+        className="block cursor-pointer w-full text-left px-3 py-2 mb-2 bg-gray-100 hover:bg-gray-200 rounded-md text-sm text-gray-700 transition-colors"
+        onClick={() => onMoreDetails(id)}
+      >
+        More Details
+      </button>
+      <button
+        className="block cursor-pointer w-full text-left px-3 py-2 bg-gray-100 hover:bg-gray-200 rounded-md text-sm text-gray-700 transition-colors"
         onClick={onClose}
       >
         Close

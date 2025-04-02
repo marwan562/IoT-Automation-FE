@@ -7,11 +7,13 @@ import {
 } from "@xyflow/react";
 import { TContextMenu } from "../types";
 
-export type AppNode = Node;
+type AppNode = Node;
 
 export type AppState = {
-    contextMenu: TContextMenu | null;
-    setContextMenu: (menu: TContextMenu | null) => void;
+  contextMenu: TContextMenu | null;
+  setContextMenu: (menu: TContextMenu | null) => void;
+  nodeDetails: AppNode | null;
+  onMoreDetails: (nodeId: string) => void;
   nodes: AppNode[];
   edges: Edge[];
   onNodesChange: OnNodesChange<AppNode>;
@@ -22,7 +24,7 @@ export type AppState = {
   onNodeContextMenu: (
     event: React.MouseEvent,
     node: Node,
-    ref: React.RefObject<HTMLDivElement | null>,
+    ref: React.RefObject<HTMLDivElement | null>
   ) => void;
   deleteNode: (nodeId: string) => void;
   duplicateNode: (nodeId: string) => void;
@@ -30,4 +32,7 @@ export type AppState = {
     event: React.DragEvent<HTMLDivElement>,
     ref: React.RefObject<HTMLDivElement | null>
   ) => void;
+  clearAutomation: () => void;
+  closeMoreDetails: () => void;
+  updateNodeData: (id: string, data: Partial<AppNode>) => void;
 };
