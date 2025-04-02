@@ -10,7 +10,7 @@ import ActuatorDetails from "./MoreDetailsNodes/ActuatorDetails";
 type TProps = {
   id: string;
   type?: AppNode["type"] | string;
-  data: Record<string, any>; // Dynamic data for the node
+  data: Record<string, any>;
 };
 
 const selector = (state: AppState) => ({
@@ -31,14 +31,14 @@ function RightSideMoreDetails({ id, type, data }: TProps) {
   const { closeMoreDetails, updateNodeData } = useStore(useShallow(selector));
   const ref = useRef<HTMLDivElement>(null);
 
-  const handleUpdate = (data: Partial<AppNode>) => {
-    updateNodeData(id, data);
+  const handleUpdate = (updatedData: Partial<AppNode>) => {
+    updateNodeData(id, updatedData);
   };
 
   const renderDetailsNode = createElement(
     detailsNodeByType[type as Exclude<AppNode["type"], undefined>],
     {
-      data,
+      data, // Use current node data instead of prop data
       handleUpdate,
     }
   );
@@ -54,7 +54,8 @@ function RightSideMoreDetails({ id, type, data }: TProps) {
     return () => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
-  }, []);
+  }, [closeMoreDetails]);
+
   return (
     <div
       ref={ref}

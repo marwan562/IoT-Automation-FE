@@ -8,10 +8,11 @@ const ConditionNode = ({ data }: NodeProps<ConditionNode>) => {
     <div style={{ textAlign: "start" }} className="react-flow__node-default">
       <div className="flex h-full items-center justify-center">
         <div>
-          If Condition ({data.value || "idle"} {condition} {payload})
+          If ({"value"} {condition} {payload})
         </div>
       </div>
       <Handle type="target" position={Position.Top} />
+      <Handle type="source" position={Position.Bottom} />
       <Handle type="source" position={Position.Bottom} />
     </div>
   );

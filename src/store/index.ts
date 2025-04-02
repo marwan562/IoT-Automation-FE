@@ -145,17 +145,19 @@ const useStore = create<AppState>((set, get) => ({
     set({ nodeDetails: null });
   },
   updateNodeData: (id, data) => {
-    set({
-      nodes: get().nodes.map((node) => {
-        const updateNode = Object.assign(node.data, data);
-        return node.id === id
+    set((state) => ({
+      nodes: state.nodes.map((node) =>
+        node.id === id
           ? {
               ...node,
-              data: updateNode,
+              data: {
+                ...node.data,
+                ...data,
+              },
             }
-          : node;
-      }),
-    });
+          : node
+      ),
+    }));
   },
 }));
 

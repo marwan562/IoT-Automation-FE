@@ -92,7 +92,7 @@ export default function App() {
     event.dataTransfer.dropEffect = "move";
   };
 
-   useEffect(() => {
+  useEffect(() => {
     const ws = new WebSocket("ws://localhost:8080/"); // ✅ Connect to WebSocket
 
     ws.onmessage = (event) => {

@@ -47,7 +47,7 @@ const useConnectMqtt = (topic: string, callback: (message: string) => void) => {
         clientRef.current = null;
       }
     };
-  }, [topic]);
+  }, []);
 };
 
 export default useConnectMqtt;
