@@ -9,7 +9,7 @@ import { TContextMenu } from "../types";
 
 type AppNode = Node;
 
-export type AppState = {
+export type AppStateNode = {
   contextMenu: TContextMenu | null;
   setContextMenu: (menu: TContextMenu | null) => void;
   nodeDetails: AppNode | null;
@@ -36,3 +36,23 @@ export type AppState = {
   closeMoreDetails: () => void;
   updateNodeData: (id: string, data: Partial<AppNode>) => void;
 };
+
+export type DialogConfig = {
+  isOpen: boolean;
+  title: string;
+  message: string;
+  onConfirm: () => void;
+  onCancel: () => void;
+  type: "info" | "success" | "danger";
+  confirmText?: string;
+  cancelText?: string | null;
+};
+
+export interface AppStateDialog {
+  dialog: DialogConfig | null;
+  setDialog: (dialog: DialogConfig | null) => void;
+  clearAutomation: () => void;
+  saveAutomation: () => void;
+}
+
+export type SelectorDialog = (state: AppStateDialog) => AppStateDialog;

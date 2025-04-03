@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useRef } from "react";
+import { useCallback, useRef } from "react";
 import {
   ReactFlow,
   Background,
@@ -6,6 +6,7 @@ import {
   MiniMap,
   type Node,
   BackgroundVariant,
+  Edge,
 } from "@xyflow/react";
 import { CustomEdge } from "./components/CustomEdge";
 import "./styles/edges.css";
@@ -15,17 +16,29 @@ import ContextMenu from "./components/ContextMenu";
 import axios from "axios";
 import LeftSideDragNodes from "./components/LeftSideDragNodes";
 import RightSideMoreDetails from "./components/RightSideMoreDetails";
-import { AppState } from "./store/type";
 import { useShallow } from "zustand/shallow";
-import useStore from "./store";
+import {
+  useStoreNode,
+  AppStateNode,
+  AppStateDialog,
+  useStoreDialog,
+} from "./store";
 import { AnimatedEdge } from "./components/AnimateEdge";
+import useWebSocket from "./hooks/useWebSocket";
+import { AppNode } from "./nodes/types";
+import Dialog from "./components/UI/Dialog";
 
 const edgeTypes = {
   custom: CustomEdge,
   animated: AnimatedEdge,
 };
 
-const selector = (state: AppState) => ({
+const selectorDialog = (state: AppStateDialog) => ({
+  dialog: state.dialog,
+  setDialog: state.setDialog,
+});
+
+const selectorNode = (state: AppStateNode) => ({
   nodes: state.nodes,
   edges: state.edges,
   onMoreDetails: state.onMoreDetails,
@@ -48,6 +61,8 @@ const selector = (state: AppState) => ({
 export default function App() {
   const ref = useRef<HTMLDivElement>(null);
 
+  const { dialog, setDialog } = useStoreDialog(useShallow(selectorDialog));
+
   const {
     nodes,
     edges,
@@ -65,7 +80,7 @@ export default function App() {
     clearAutomation,
     onMoreDetails,
     nodeDetails,
-  } = useStore(useShallow(selector));
+  } = useStoreNode(useShallow(selectorNode));
 
   const onNodeContextMenuCallback = useCallback(
     (event: React.MouseEvent, node: Node) => {
@@ -100,37 +115,23 @@ export default function App() {
     event.dataTransfer.dropEffect = "move";
   };
 
-  useEffect(() => {
-    const ws = new WebSocket("ws://localhost:8080/"); // ✅ Connect to WebSocket
+  const handleWebSocketMessage = (data: {
+    nodes: AppNode[];
+    edges: Edge[];
+  }) => {
+    if (data.nodes?.length > 0 && data.edges?.length > 0) {
+      setNodes(data.nodes);
+      setEdges(data.edges);
+    }
+  };
 
-    ws.onmessage = (event) => {
-      const data = JSON.parse(event.data);
-
-      if (
-        data.nodes &&
-        data.edges &&
-        data.nodes.length > 0 &&
-        data.edges.length > 0
-      ) {
-        setNodes(data.nodes);
-        setEdges(data.edges);
-      }
-    };
-
-    ws.onclose = () => console.warn("⚠️ WebSocket disconnected");
-
-    return () => ws.close(); // Cleanup WebSocket on unmount
-  }, [setNodes, setEdges]);
+  useWebSocket("ws://localhost:8080", handleWebSocketMessage);
 
   return (
     <div className=" relative flex min-h-0 h-screen">
       {/* Sidebar */}
       <div className=" absolute left-0 z-10 w-fit">
-        <LeftSideDragNodes
-          clearAutomation={clearAutomation}
-          onDragStart={onDragStart}
-          saveAutomation={saveAutomation}
-        />
+        <LeftSideDragNodes onDragStart={onDragStart} />
       </div>
 
       {/* Main Canvas */}
@@ -184,6 +185,20 @@ export default function App() {
       </div>
       {/* Right Side */}
       {nodeDetails && <RightSideMoreDetails {...nodeDetails} />}
+
+      {/* Dialog */}
+      {dialog && (
+        <Dialog
+          isOpen={true}
+          title={dialog.title}
+          message={dialog.message}
+          onConfirm={() => {
+            dialog.onConfirm();
+            setDialog(null);
+          }}
+          onCancel={() => setDialog(null)}
+        />
+      )}
     </div>
   );
 }

@@ -1,32 +1,41 @@
 import {
   ArrowLeft,
   ArrowRight,
-  Gauge,
+  ThermometerSun,
   Split,
   Power,
   Save,
   Trash2,
 } from "lucide-react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
+import { useStoreDialog } from "../store";
+import { useShallow } from "zustand/shallow";
+import { SelectorDialog } from "../store/type";
+import Dialog from "./UI/Dialog";
 
 type TProps = {
   onDragStart: (event: React.DragEvent, type: string) => void;
-  saveAutomation: () => void;
-  clearAutomation: () => void;
 };
 
-const LeftSideDragNodes = ({
-  onDragStart,
-  saveAutomation,
-  clearAutomation,
-}: TProps) => {
-  const [open, setOpen] = useState(true);
+const selectorDialog: SelectorDialog = (state) => ({
+  dialog: state.dialog,
+  setDialog: state.setDialog,
+  clearAutomation: state.clearAutomation,
+  saveAutomation: state.saveAutomation,
+});
+
+const LeftSideDragNodes = ({ onDragStart }: TProps) => {
+  const ref = useRef<HTMLDivElement>(null);
+  const [open, setOpen] = useState(false);
+  const { dialog, setDialog, saveAutomation, clearAutomation } = useStoreDialog(
+    useShallow(selectorDialog)
+  );
 
   const nodeTypes = [
     {
       type: "sensor",
       label: "Sensor Node",
-      icon: Gauge,
+      icon: ThermometerSun,
       color: "blue",
       description: "Collects data from sensors",
     },
@@ -46,8 +55,21 @@ const LeftSideDragNodes = ({
     },
   ];
 
+  useEffect(() => {
+    const handleClickOutside = (event: MouseEvent) => {
+      if (ref.current && !ref.current.contains(event.target as Node)) {
+        setOpen(true);
+      }
+    };
+    document.addEventListener("mousedown", handleClickOutside);
+    return () => {
+      document.removeEventListener("mousedown", handleClickOutside);
+    };
+  }, []);
+
   return (
     <div
+      ref={ref}
       className={`
         h-screen relative transform transition-all duration-300
         ${open ? "w-5" : "w-72"}

@@ -1,9 +1,8 @@
 import { createElement, JSX, useEffect, useRef } from "react";
 import { AppNode } from "../nodes/types";
 import SensorDetails from "./MoreDetailsNodes/SensorDetails";
-import useStore from "../store";
+import { useStoreNode, AppStateNode } from "../store";
 import { useShallow } from "zustand/shallow";
-import { AppState } from "../store/type";
 import ActuatorDetails from "./MoreDetailsNodes/ActuatorDetails";
 import { X, Settings2, ChevronRight } from "lucide-react";
 import ConditionDetails from "./MoreDetailsNodes/ ConditionDetails";
@@ -14,7 +13,7 @@ type TProps = {
   data: Record<string, any>;
 };
 
-const selector = (state: AppState) => ({
+const selector = (state: AppStateNode) => ({
   closeMoreDetails: state.closeMoreDetails,
   updateNodeData: state.updateNodeData,
 });
@@ -29,7 +28,9 @@ const detailsNodeByType: Record<
 };
 
 function RightSideMoreDetails({ id, type, data }: TProps) {
-  const { closeMoreDetails, updateNodeData } = useStore(useShallow(selector));
+  const { closeMoreDetails, updateNodeData } = useStoreNode(
+    useShallow(selector)
+  );
   const ref = useRef<HTMLDivElement>(null);
 
   const handleUpdate = (updatedData: Partial<AppNode>) => {
