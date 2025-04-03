@@ -1,0 +1,65 @@
+.condition-node {
+    padding: 1rem;
+    border-radius: 0.5rem;
+    background: white;
+    border: 2px solid #e5e7eb;
+    transition: all 0.3s ease;
+  }
+  
+  .condition-node.valid {
+    background: rgb(220 252 231);
+    border-color: rgb(34 197 94);
+  }
+  
+  .condition-node.invalid {
+    background: rgb(254 226 226);
+    border-color: rgb(239 68 68);
+  }
+  
+  .condition-content {
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+  }
+  
+  .condition-expression {
+    font-family: monospace;
+    padding: 0.5rem;
+    background: rgba(0, 0, 0, 0.05);
+    border-radius: 0.25rem;
+  }
+  
+  .condition-status {
+    font-size: 0.875rem;
+    font-weight: 500;
+    text-align: center;
+    padding: 0.25rem 0.5rem;
+    border-radius: 9999px;
+  }
+  
+  .condition-status.valid {
+    background: rgb(34 197 94);
+    color: white;
+  }
+  
+  .condition-status.invalid {
+    background: rgb(239 68 68);
+    color: white;
+  }
+  
+  .condition-handle {
+    width: 8px;
+    height: 8px;
+    background: #6366f1;
+    border: 2px solid white;
+  }
+  
+  .condition-handle.true-path {
+    background: rgb(34 197 94);
+    left: 25%;
+  }
+  
+  .condition-handle.false-path {
+    background: rgb(239 68 68);
+    left: 75%;
+  }

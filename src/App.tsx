@@ -5,10 +5,12 @@ import {
   Controls,
   MiniMap,
   type Node,
+  BackgroundVariant,
 } from "@xyflow/react";
+import { CustomEdge } from "./components/CustomEdge";
+import "./styles/edges.css";
 import "@xyflow/react/dist/style.css";
 import { nodeTypes } from "./nodes";
-import { edgeTypes } from "./edges";
 import ContextMenu from "./components/ContextMenu";
 import axios from "axios";
 import LeftSideDragNodes from "./components/LeftSideDragNodes";
@@ -16,6 +18,12 @@ import RightSideMoreDetails from "./components/RightSideMoreDetails";
 import { AppState } from "./store/type";
 import { useShallow } from "zustand/shallow";
 import useStore from "./store";
+import { AnimatedEdge } from "./components/AnimateEdge";
+
+const edgeTypes = {
+  custom: CustomEdge,
+  animated: AnimatedEdge,
+};
 
 const selector = (state: AppState) => ({
   nodes: state.nodes,
@@ -140,9 +148,13 @@ export default function App() {
           onNodeContextMenu={onNodeContextMenuCallback}
           onDrop={(e) => onDrop(e, ref)}
           onDragOver={onDragOver}
+          defaultEdgeOptions={{
+            type: "custom",
+            animated: true,
+          }}
           fitView
         >
-          <Background />
+          <Background variant={BackgroundVariant.Lines} />
           <MiniMap />
           <Controls />
           {contextMenu && (
@@ -154,6 +166,20 @@ export default function App() {
               {...contextMenu}
             />
           )}
+          <svg style={{ position: "absolute", width: 0, height: 0 }}>
+            <defs>
+              <linearGradient
+                id="edge-gradient"
+                x1="0%"
+                y1="0%"
+                x2="100%"
+                y2="0%"
+              >
+                <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.8" />
+                <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.8" />
+              </linearGradient>
+            </defs>
+          </svg>
         </ReactFlow>
       </div>
       {/* Right Side */}
