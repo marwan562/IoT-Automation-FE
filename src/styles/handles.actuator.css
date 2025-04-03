@@ -1,0 +1,28 @@
+.actuator-handle {
+    position: absolute;
+    width: 12px;
+    height: 12px;
+    border-radius: 9999px;
+    transform: translate(-50%, -50%);
+    transition: all 0.2s ease;
+  }
+  
+  .actuator-handle-target {
+    background-color: rgb(249, 115, 22); /* Orange color for actuators */
+    border: 2px solid white;
+    box-shadow: 0 0 0 2px rgba(249, 115, 22, 0.2);
+  }
+  
+  .actuator-handle-target:hover {
+    transform: translate(-50%, -50%) scale(1.2);
+    box-shadow: 0 0 0 4px rgba(249, 115, 22, 0.3);
+  }
+  
+  .actuator-handle.connected {
+    background-color: rgb(34, 197, 94);
+    box-shadow: 0 0 0 2px rgba(34, 197, 94, 0.2);
+  }
+  
+  .actuator-handle.connected:hover {
+    box-shadow: 0 0 0 4px rgba(34, 197, 94, 0.3);
+  }

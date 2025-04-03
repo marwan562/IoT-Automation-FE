@@ -1,7 +1,7 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { Operator, type ConditionNode } from "./types";
 import { Split, AlertTriangle } from "lucide-react";
-import { useState, useEffect } from "react";
+import { useState, useEffect, memo } from "react";
 import { ConditionEvaluator } from "../services/conditionEvaluator";
 import "../styles/handles-condition.css";
 import { ConditionConfig, ValueType } from "../types";
@@ -15,10 +15,11 @@ const ConditionNode = ({ data, selected }: NodeProps<ConditionNode>) => {
   useEffect(() => {
     // Ensure proper typing of the configuration
     const config: ConditionConfig = {
-      value: String(data.value || ''),
+      value: String(data.value || ""),
       operator: data.operator as Operator,
-      target: data.type === 'number' ? Number(data.target) : String(data.target),
-      type: (data.type || 'number') as ValueType
+      target:
+        data.type === "number" ? Number(data.target) : String(data.target),
+      type: (data.type || "number") as ValueType,
     };
 
     const evaluationResult = ConditionEvaluator.evaluate(config);
@@ -154,4 +155,4 @@ const ConditionNode = ({ data, selected }: NodeProps<ConditionNode>) => {
   );
 };
 
-export default ConditionNode;
+export default memo(ConditionNode);

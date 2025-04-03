@@ -1,10 +1,15 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { type ActuatorNode } from "./types";
-import { useState } from "react";
+import { memo, useState } from "react";
 import useConnectMqtt from "../hooks/useConnectMqtt";
-import { Power, Zap, Activity } from 'lucide-react';
+import { Power, Zap, Activity } from "lucide-react";
+import "../styles/handles.actuator.css";
 
-const ActuatorNode = ({ data, selected }: NodeProps<ActuatorNode>) => {
+const ActuatorNode = ({
+  data,
+  selected,
+  isConnectable,
+}: NodeProps<ActuatorNode>) => {
   const [value, setValue] = useState<string>(data.status);
   const [isActive, setIsActive] = useState(false);
 
@@ -16,32 +21,34 @@ const ActuatorNode = ({ data, selected }: NodeProps<ActuatorNode>) => {
   });
 
   // Determine actuator status
-  const isOn = value?.toLowerCase() === 'on' || value === '1';
-  const statusColor = isOn ? 'bg-green-500' : 'bg-red-500';
+  const isOn = value?.toLowerCase() === "on" || value === "1";
+  const statusColor = isOn ? "bg-green-500" : "bg-red-500";
 
   return (
     <div
       className={`
         shadow-lg rounded-lg bg-white border-2 
-        ${selected ? 'border-orange-500' : 'border-gray-200'}
+        ${selected ? "border-orange-500" : "border-gray-200"}
         transition-all duration-300 ease-in-out
         hover:shadow-xl transform hover:-translate-y-1
         min-w-[220px]
       `}
     >
       {/* Header */}
-      <div className="bg-gradient-to-r from-orange-500 to-orange-600 
+      <div
+        className="bg-gradient-to-r from-orange-500 to-orange-600 
                     text-white px-4 py-2 rounded-t-lg 
-                    flex items-center justify-between">
+                    flex items-center justify-between"
+      >
         <div className="flex items-center gap-2">
           <Power className="w-5 h-5" />
           <span className="font-semibold truncate">
             {data.label || "Actuator"}
           </span>
         </div>
-        <Activity 
+        <Activity
           className={`w-4 h-4 transition-all duration-200
-            ${isActive ? 'text-yellow-300 scale-125' : 'text-white scale-100'}`}
+            ${isActive ? "text-yellow-300 scale-125" : "text-white scale-100"}`}
         />
       </div>
 
@@ -59,15 +66,23 @@ const ActuatorNode = ({ data, selected }: NodeProps<ActuatorNode>) => {
           {/* Status */}
           <div className="flex items-center justify-between">
             <div className="flex items-center gap-2">
-              <Zap className={`w-4 h-4 ${isOn ? 'text-green-500' : 'text-gray-400'}`} />
+              <Zap
+                className={`w-4 h-4 ${
+                  isOn ? "text-green-500" : "text-gray-400"
+                }`}
+              />
               <span className="text-sm font-medium text-gray-600">Status:</span>
             </div>
-            <div className={`
+            <div
+              className={`
               flex items-center gap-2 px-3 py-1 rounded-full
-              ${isOn ? 'bg-green-100 text-green-800' : 'bg-red-100 text-red-800'}
-              ${isActive ? 'animate-pulse' : ''}
+              ${
+                isOn ? "bg-green-100 text-green-800" : "bg-red-100 text-red-800"
+              }
+              ${isActive ? "animate-pulse" : ""}
               font-medium text-sm
-            `}>
+            `}
+            >
               <div className={`w-2 h-2 rounded-full ${statusColor}`} />
               {value || "Idle"}
             </div>
@@ -78,12 +93,15 @@ const ActuatorNode = ({ data, selected }: NodeProps<ActuatorNode>) => {
       {/* Handle */}
       <Handle
         type="target"
+        isConnectable={isConnectable}
         position={Position.Top}
-        className="w-3 h-3 bg-orange-500 border-2 border-white"
         style={{ top: -6 }}
+        className={`actuator-handle actuator-handle-target ${
+          isConnectable ? "connected" : ""
+        }`}
       />
     </div>
   );
 };
 
-export default ActuatorNode;
+export default memo(ActuatorNode);

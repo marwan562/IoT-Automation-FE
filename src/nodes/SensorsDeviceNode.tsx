@@ -1,9 +1,9 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { type SensorsDeviceNode } from "./types";
-import { useState } from "react";
+import { memo, useState } from "react";
 import useConnectMqtt from "../hooks/useConnectMqtt";
-import { Gauge, Activity } from "lucide-react";
-import "../styles/handles.css";
+import { ThermometerSun, Activity } from "lucide-react";
+import "../styles/handles-sensor.css";
 
 const SensorsDeviceNode = ({
   data,
@@ -37,7 +37,7 @@ const SensorsDeviceNode = ({
                     flex items-center justify-between"
       >
         <div className="flex items-center gap-2">
-          <Gauge className="w-5 h-5" />
+          <ThermometerSun className="w-5 h-5" />
           <span className="font-semibold truncate">
             {data.label || "Sensor"}
           </span>
@@ -94,4 +94,4 @@ const SensorsDeviceNode = ({
   );
 };
 
-export default SensorsDeviceNode;
+export default memo(SensorsDeviceNode);
