@@ -24,7 +24,10 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
   },
   onConnect: (connection) => {
     set({
-      edges: addEdge(connection, get().edges),
+      edges: addEdge(
+        { ...connection, type: "custom", animated: true },
+        get().edges
+      ),
     });
 
     // Get source node data
@@ -53,7 +56,25 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
     set({ nodes });
   },
   setEdges: (edges) => {
-    set({ edges });
+    set(() => ({ edges }));
+  },
+  removeEdge: (edgeId: string) => {
+    const edge = get().edges.find((edge) => edge.id === edgeId);
+    set((state) => ({
+      edges: state.edges.filter((edge) => edge.id !== edgeId),
+      nodes: state.nodes.map((node) => {
+        if (node.id === edge?.target) {
+          return {
+            ...node,
+            data: {
+              ...node.data,
+              value: null,
+            },
+          };
+        }
+        return node;
+      }),
+    }));
   },
   onNodeContextMenu: (event, node, ref) => {
     event.preventDefault();
@@ -90,6 +111,28 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
           x: node.position.x + 100,
           y: node.position.y + 100,
         },
+        value: "idle",
+        data:
+          node.type === "actuator"
+            ? { ...node.data, status: "idle" }
+            : node.type === "condition"
+            ? {
+                ...node.data,
+                if: [
+                  {
+                    [(node?.data?.operator ?? "==") as string]: [
+                      {
+                        var: "payload",
+                      },
+                      "idle",
+                    ],
+                  },
+                ],
+                value: null,
+              }
+            : node.type === "sensor"
+            ? { ...node.data, value: "idle" }
+            : { ...node.data },
       };
       return {
         nodes: [...state.nodes, newNode],
@@ -111,7 +154,13 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
       type,
       position,
       data:
-        type === "condition"
+        type === "sensor"
+          ? {
+              label: "Sensor Node",
+              topic: null,
+              value: "idle",
+            }
+          : type === "condition"
           ? {
               label: "Condition Node",
               if: [
@@ -120,7 +169,7 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
                     {
                       var: "payload",
                     },
-                    0,
+                    "idle",
                   ],
                 },
               ],
@@ -158,6 +207,27 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
           : node
       ),
     }));
+  },
+  getSourceNodes: (nodeId) => {
+    const edges = Array.isArray(get().edges) ? get().edges : [];
+
+    if (!edges || !nodeId) return [];
+    const sourceNodes = edges
+      .filter((e) => e.target === nodeId)
+      .map((e) => get().nodes.find((n) => n.id === e.source))
+      .filter(Boolean);
+    return sourceNodes;
+  },
+  getTargetNodes: (nodeId: string) => {
+    const { nodes, edges } = get();
+
+    const connectedEdges = edges.filter((edge) => edge.source === nodeId);
+
+    const targetNodes = connectedEdges
+      .map((edge) => nodes.find((node) => node.id === edge.target))
+      .filter(Boolean);
+
+    return targetNodes;
   },
 }));
 

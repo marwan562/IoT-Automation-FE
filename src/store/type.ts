@@ -34,7 +34,10 @@ export type AppStateNode = {
   ) => void;
   clearAutomation: () => void;
   closeMoreDetails: () => void;
-  updateNodeData: (id: string, data: Partial<AppNode>) => void;
+  updateNodeData: <T>(id: string, data: Partial<T>) => void;
+  removeEdge: (edgeId: string) => void;
+  getSourceNodes: (nodeId: string) => (AppNode | undefined)[];
+  getTargetNodes: (nodeId: string) => (AppNode | undefined)[];
 };
 
 export type DialogConfig = {
@@ -55,4 +58,5 @@ export interface AppStateDialog {
   saveAutomation: () => void;
 }
 
-export type SelectorDialog = (state: AppStateDialog) => AppStateDialog;
+export type SelectorNode = (state: AppStateNode) => Partial<AppStateNode>;
+export type SelectorDialog = (state: AppStateDialog) => Partial<AppStateDialog>;

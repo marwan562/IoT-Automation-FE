@@ -1,7 +1,11 @@
 import mqtt from "mqtt";
 import { useEffect, useRef } from "react";
 
-const useConnectMqtt = (topic: string, callback: (message: string) => void) => {
+const useConnectMqtt = (
+  topic: string,
+  callback: (message: string) => void,
+  dependency: string[] = []
+) => {
   const clientRef = useRef<mqtt.MqttClient | null>(null);
 
   // Environment variables for MQTT connection
@@ -13,17 +17,23 @@ const useConnectMqtt = (topic: string, callback: (message: string) => void) => {
       clientRef.current = mqtt.connect("ws://localhost:6060", {
         username,
         password,
+        keepalive: 60,
       });
 
       console.log("Connecting to MQTT broker...");
 
       clientRef.current.on("connect", () => {
-        console.log(`Connected to MQTT broker, subscribing to topic: ${topic}`);
-        clientRef.current?.subscribe(topic, (err) => {
-          if (err) {
-            console.error(`Failed to subscribe to topic: ${topic}`, err);
-          }
-        });
+        if (topic) {
+          console.log("topic",topic)
+          console.log(
+            `Connected to MQTT broker, subscribing to topic: ${topic}`
+          );
+          clientRef.current?.subscribe(topic, (err) => {
+            if (err) {
+              console.error(`Failed to subscribe to topic: ${topic}`, err);
+            }
+          });
+        }
       });
 
       clientRef.current.on("message", (topic, message) => {
@@ -47,7 +57,7 @@ const useConnectMqtt = (topic: string, callback: (message: string) => void) => {
         clientRef.current = null;
       }
     };
-  }, []);
+  }, dependency);
 };
 
 export default useConnectMqtt;

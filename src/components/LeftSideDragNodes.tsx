@@ -4,14 +4,13 @@ import {
   ThermometerSun,
   Split,
   Power,
-  Save,
   Trash2,
+  Workflow,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStoreDialog } from "../store";
 import { useShallow } from "zustand/shallow";
 import { SelectorDialog } from "../store/type";
-import Dialog from "./UI/Dialog";
 
 type TProps = {
   onDragStart: (event: React.DragEvent, type: string) => void;
@@ -27,7 +26,7 @@ const selectorDialog: SelectorDialog = (state) => ({
 const LeftSideDragNodes = ({ onDragStart }: TProps) => {
   const ref = useRef<HTMLDivElement>(null);
   const [open, setOpen] = useState(false);
-  const { dialog, setDialog, saveAutomation, clearAutomation } = useStoreDialog(
+  const { saveAutomation, clearAutomation } = useStoreDialog(
     useShallow(selectorDialog)
   );
 
@@ -145,19 +144,21 @@ const LeftSideDragNodes = ({ onDragStart }: TProps) => {
             <button
               onClick={saveAutomation}
               className={`
+                cursor-pointer
                 flex items-center justify-center gap-2 w-full
                 px-4 py-2 rounded-lg
                 bg-blue-500 hover:bg-blue-600
                 text-white font-medium transition-colors
               `}
             >
-              <Save size={18} />
+              <Workflow size={18} />
               Save Automation
             </button>
 
             <button
               onClick={clearAutomation}
               className={`
+                cursor-pointer
                 flex items-center justify-center gap-2 w-full
                 px-4 py-2 rounded-lg
                 bg-red-100 hover:bg-red-200

@@ -1,55 +1,69 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { Operator, type ConditionNode } from "./types";
+import { SensorsDeviceNode, type ConditionNode } from "./types";
 import { Split, AlertTriangle } from "lucide-react";
-import { useState, useEffect, memo } from "react";
-import { ConditionEvaluator } from "../services/conditionEvaluator";
+import { useState, useEffect, memo, useCallback, useRef } from "react";
 import "../styles/handles-condition.css";
-import { ConditionConfig, ValueType } from "../types";
+import { ConditionConfig, Operator, ValueType } from "../types";
+import { useStoreNode } from "../store";
+import { useShallow } from "zustand/shallow";
+import { ConditionEvaluator } from "../services/conditionEvaluator";
+import { SelectorNode } from "../store/type";
 
-const ConditionNode = ({ data, selected }: NodeProps<ConditionNode>) => {
-  const condition = Object.keys(data.if[0])[0];
+const selectorNode: SelectorNode = (state) => ({
+  getSourceNodes: state.getSourceNodes,
+});
+
+const ConditionNode = ({ data, selected, id }: NodeProps<ConditionNode>) => {
+  const condition = Object.keys(data.if[0])[0] as Operator;
   const payload = data.if?.[0]?.[condition]?.[1] ?? "";
   const [isValid, setIsValid] = useState(false);
-  const [result, setResult] = useState({ isValid: false });
+  const [type, setType] = useState<ValueType>("number");
+  const { getSourceNodes } = useStoreNode(useShallow(selectorNode));
+  const sourceNodes = getSourceNodes?.(id) ?? [];
+  const prevValueRef = useRef(data.value);
 
+  // Get the value from connected sensor
+  const getSensorValue = useCallback(() => {
+    if (
+      Array.isArray(sourceNodes) &&
+      sourceNodes.length > 0 &&
+      prevValueRef.current !== data.value
+    ) {
+      prevValueRef.current = data.value;
+      // Assuming the first source node is the sensor
+      const sensorNode = sourceNodes[0] as SensorsDeviceNode;
+      return sensorNode?.data?.value ?? "value";
+    }
+    return data.value;
+  }, [sourceNodes, data.value]);
+
+  // Update type based on sensor value
   useEffect(() => {
-    // Ensure proper typing of the configuration
+    const value = getSensorValue();
+    const typeofValue = typeof value;
+    if (typeofValue === "number") {
+      setType("number");
+    } else if (typeofValue === "string") {
+      setType("text");
+    }
+  }, [getSensorValue, data.value]);
+
+  // Evaluate condition when sensor data changes
+  useEffect(() => {
+    const value = getSensorValue() ?? "value";
+
     const config: ConditionConfig = {
-      value: String(data.value || ""),
-      operator: data.operator as Operator,
-      target:
-        data.type === "number" ? Number(data.target) : String(data.target),
-      type: (data.type || "number") as ValueType,
+      operator: condition,
+      value,
+      target: payload,
+      type,
     };
 
-    const evaluationResult = ConditionEvaluator.evaluate(config);
-    setResult(evaluationResult);
-  }, [data]);
+    setIsValid(ConditionEvaluator.evaluate(config));
+  }, [getSensorValue, condition, payload, type]);
 
-  // Evaluate condition when data changes
-  useEffect(() => {
-    const value = data.value ?? "";
-    setIsValid(evaluateCondition(value, condition, payload));
-  }, [data.value, condition, payload]);
-
-  const evaluateCondition = (value: any, operator: string, target: any) => {
-    switch (operator) {
-      case ">":
-        return Number(value) > Number(target);
-      case "<":
-        return Number(value) < Number(target);
-      case ">=":
-        return Number(value) >= Number(target);
-      case "<=":
-        return Number(value) <= Number(target);
-      case "==":
-        return value == target;
-      case "!=":
-        return value != target;
-      default:
-        return false;
-    }
-  };
+  // Get the current value to display
+  const currentValue = getSensorValue() ?? "value";
 
   return (
     <div
@@ -89,7 +103,7 @@ const ConditionNode = ({ data, selected }: NodeProps<ConditionNode>) => {
           >
             <span className="text-purple-700">if</span>
             <span className="px-2 py-1 bg-purple-100 rounded text-purple-700">
-              {data.value ?? "value"}
+              {String(currentValue)}
             </span>
             <span className="text-purple-500 font-bold">{condition}</span>
             <span className="px-2 py-1 bg-purple-100 rounded text-purple-700">
@@ -115,40 +129,62 @@ const ConditionNode = ({ data, selected }: NodeProps<ConditionNode>) => {
       </div>
 
       {/* Handles */}
-      <div className={`condition-node ${result.isValid ? "valid" : "invalid"}`}>
+      {/* Handles with Path Indicators */}
+      <div className={`condition-node ${isValid ? "valid" : "invalid"}`}>
+        <div className="flex justify-center gap-8 px-4 py-2 border-t border-gray-200">
+          <div
+            className={`
+        flex items-center gap-2 text-xs font-medium
+        ${isValid ? "text-green-600" : "text-gray-400"}
+        transition-colors duration-300
+      `}
+          >
+            <div
+              className={`
+          w-2 h-2 rounded-full
+          ${isValid ? "bg-green-500" : "bg-gray-300"}
+          transition-colors duration-300
+        `}
+            />
+            <span>True Path</span>
+          </div>
+          <div
+            className={`
+          flex items-center gap-2 text-xs font-medium
+          ${!isValid ? "text-red-600" : "text-gray-400"}
+          transition-colors duration-300
+        `}
+          >
+            <div
+              className={`
+          w-2 h-2 rounded-full
+          ${!isValid ? "bg-red-500" : "bg-gray-300"}
+          transition-colors duration-300
+        `}
+            />
+            <span>False Path</span>
+          </div>
+        </div>
         <Handle
           type="target"
           position={Position.Top}
           className="condition-handle"
           style={{ top: -4 }}
         />
-        <div className="condition-content">
-          <div className="condition-expression">
-            {String(data.value ?? "")} {String(data.operator ?? "")}{" "}
-            {String(data.target ?? "")}
-          </div>
-          <div
-            className={`condition-status ${
-              result.isValid ? "valid" : "invalid"
-            }`}
-          >
-            {result.isValid ? "Condition Met" : "Condition Not Met"}
-          </div>
-        </div>
 
         <Handle
           type="source"
           position={Position.Bottom}
           className="condition-handle true-path"
-          style={{ bottom: -11, left: "30%" }}
-          id={"true"}
+          style={{ bottom: -4, left: "30%" }}
+          id="true"
         />
         <Handle
           type="source"
           position={Position.Bottom}
           className="condition-handle false-path"
-          style={{ bottom: -11, left: "70%" }}
-          id={"false"}
+          style={{ bottom: -4, left: "70%" }}
+          id="false"
         />
       </div>
     </div>

@@ -1,48 +1,38 @@
-import { ConditionConfig, ConditionResult } from "../types";
+import { convertType } from "../constant";
+import { ValuesSensor } from "../nodes/types";
+import { ConditionConfig, Operator } from "../types";
 
 export class ConditionEvaluator {
-  static evaluate(config: ConditionConfig): ConditionResult {
-    const { value, operator, target, type } = config;
-    
-    // Convert values if type is number
-    const val = type === 'number' ? Number(value) : value;
-    const tgt = type === 'number' ? Number(target) : target;
-    
-    let isValid = false;
-    
-    switch (operator) {
-      case '>':
-        isValid = val > tgt;
-        break;
-      case '<':
-        isValid = val < tgt;
-        break;
-      case '>=':
-        isValid = val >= tgt;
-        break;
-      case '<=':
-        isValid = val <= tgt;
-        break;
-      case '==':
-        isValid = val == tgt;
-        break;
-      case '!=':
-        isValid = val != tgt;
-        break;
-      case 'between':
-        if (Array.isArray(tgt)) {
-          isValid = val > tgt[0] && val < tgt[1];
-        }
-        break;
-    }
+  static evaluate(config: ConditionConfig): boolean {
+    const { value, operator, target: payload, type } = config;
 
-    return {
-      isValid,
-      context: {
-        value: val,
-        operator,
-        target: tgt,
-      }
+    const val = convertType[type](value) as ValuesSensor;
+    const trg = convertType[type](payload) as ValuesSensor;
+
+    const isNumeric = !isNaN(Number(val)) || !isNaN(Number(trg));
+    const a = isNumeric ? Number(val) : val;
+    const b = isNumeric ? Number(trg) : trg;
+
+    const operators: Record<
+      Operator,
+      (a: ValuesSensor, b: ValuesSensor) => boolean
+    > = {
+      ">": (a, b) => a > b,
+      "<": (a, b) => a < b,
+      ">=": (a, b) => a >= b,
+      "<=": (a, b) => a <= b,
+      "==": (a, b) => a == b,
+      "!=": (a, b) => a != b,
+      "===": (a, b) => a === b,
+      "!==": (a, b) => a !== b,
     };
+
+    const opFunc = operators[operator];
+    if (process.env.NODE_ENV !== "production") {
+      console.log("opFunc", opFunc(a, b));
+    }
+    if (!opFunc) return false;
+
+    return opFunc(a, b);
   }
 }

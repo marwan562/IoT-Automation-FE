@@ -1,24 +1,56 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { type SensorsDeviceNode } from "./types";
-import { memo, useState } from "react";
+import { memo, useEffect, useState } from "react";
 import useConnectMqtt from "../hooks/useConnectMqtt";
 import { ThermometerSun, Activity } from "lucide-react";
 import "../styles/handles-sensor.css";
+import { SelectorNode } from "../store/type";
+import { useStoreNode } from "../store";
+import { useShallow } from "zustand/shallow";
+
+const selectorNode: SelectorNode = (state) => ({
+  getTargetNodes: state.getTargetNodes,
+  updateNodeData: state.updateNodeData,
+});
 
 const SensorsDeviceNode = ({
+  id,
   data,
   selected,
 }: NodeProps<SensorsDeviceNode>) => {
   const [value, setValue] = useState(data.value);
   const [isActive, setIsActive] = useState(false);
+  const { getTargetNodes, updateNodeData } = useStoreNode(
+    useShallow(selectorNode)
+  );
 
   // Subscribe to MQTT topic and update the value
-  useConnectMqtt(data.topic, (message) => {
-    setValue(message);
-    setIsActive(true);
-    // Reset active state after animation
-    setTimeout(() => setIsActive(false), 1000);
-  });
+  useConnectMqtt(
+    data.topic,
+    (message) => {
+      setValue(message);
+      setIsActive(true);
+      // Reset active state after animation
+      setTimeout(() => setIsActive(false), 1000);
+    },
+
+    [data.topic]
+  );
+
+  useEffect(() => {
+    const targetNodes = getTargetNodes?.(id) ?? [];
+
+    if (Array.isArray(targetNodes) && targetNodes.length > 0) {
+      // Update all connected nodes, not just the first one
+      targetNodes.forEach((targetNode) => {
+        if (targetNode) {
+          updateNodeData?.(targetNode.id, {
+            value,
+          });
+        }
+      });
+    }
+  }, [value, id, getTargetNodes, updateNodeData]);
 
   return (
     <div
@@ -73,7 +105,7 @@ const SensorsDeviceNode = ({
               ${isActive ? "animate-pulse" : ""}
             `}
             >
-              {value || "Idle"}
+              {value}
             </div>
           </div>
         </div>
@@ -86,7 +118,7 @@ const SensorsDeviceNode = ({
         position={Position.Bottom}
         id="source"
         style={{
-          bottom: -11,
+          bottom: -4,
         }}
         className="react-flow__handle-source"
       />

@@ -1,4 +1,5 @@
 import { useCallback, useRef } from "react";
+
 import {
   ReactFlow,
   Background,
@@ -8,29 +9,31 @@ import {
   BackgroundVariant,
   Edge,
 } from "@xyflow/react";
-import { CustomEdge } from "./components/CustomEdge";
-import "./styles/edges.css";
-import "@xyflow/react/dist/style.css";
-import { nodeTypes } from "./nodes";
+
+import Dialog from "./components/UI/Dialog";
 import ContextMenu from "./components/ContextMenu";
-import axios from "axios";
+import { CustomEdge } from "./components/CustomEdge";
 import LeftSideDragNodes from "./components/LeftSideDragNodes";
 import RightSideMoreDetails from "./components/RightSideMoreDetails";
-import { useShallow } from "zustand/shallow";
+
 import {
   useStoreNode,
   AppStateNode,
   AppStateDialog,
   useStoreDialog,
 } from "./store";
-import { AnimatedEdge } from "./components/AnimateEdge";
-import useWebSocket from "./hooks/useWebSocket";
+import { useShallow } from "zustand/shallow";
+
+import { nodeTypes } from "./nodes";
 import { AppNode } from "./nodes/types";
-import Dialog from "./components/UI/Dialog";
+
+import useWebSocket from "./hooks/useWebSocket";
+
+import "./styles/edges.css";
+import "@xyflow/react/dist/style.css";
 
 const edgeTypes = {
   custom: CustomEdge,
-  animated: AnimatedEdge,
 };
 
 const selectorDialog = (state: AppStateDialog) => ({
@@ -54,7 +57,6 @@ const selectorNode = (state: AppStateNode) => ({
   onDrop: state.onDrop,
   setContextMenu: state.setContextMenu,
   contextMenu: state.contextMenu,
-  clearAutomation: state.clearAutomation,
   closeMoreDetails: state.closeMoreDetails,
 });
 
@@ -77,7 +79,6 @@ export default function App() {
     onNodeContextMenu,
     contextMenu,
     setContextMenu,
-    clearAutomation,
     onMoreDetails,
     nodeDetails,
   } = useStoreNode(useShallow(selectorNode));
@@ -90,20 +91,6 @@ export default function App() {
   );
 
   const onPaneClick = useCallback(() => setContextMenu(null), [setContextMenu]);
-
-  const saveAutomation = async () => {
-    const automationData = { nodes, edges };
-    try {
-      const response = await axios.post(
-        "http://localhost:5000/api/automations",
-        automationData
-      );
-      alert("Automation Saved!");
-      console.log(response.data);
-    } catch (error) {
-      console.error("Error saving automation:", error);
-    }
-  };
 
   const onDragStart = (event: React.DragEvent, nodeType: string) => {
     event.dataTransfer.setData("application/IoT-Automation", nodeType);
@@ -125,65 +112,53 @@ export default function App() {
     }
   };
 
-  useWebSocket("ws://localhost:8080", handleWebSocketMessage);
+  const WS_URL = import.meta.env.VITE_WS_URL;
+  useWebSocket(WS_URL, handleWebSocketMessage);
 
   return (
     <div className=" relative flex min-h-0 h-screen">
-      {/* Sidebar */}
+      {/* Left Sidebar */}
       <div className=" absolute left-0 z-10 w-fit">
         <LeftSideDragNodes onDragStart={onDragStart} />
       </div>
 
       {/* Main Canvas */}
-      <div className="flex-1">
-        <ReactFlow
-          ref={ref}
-          nodes={nodes}
-          nodeTypes={nodeTypes}
-          onNodesChange={onNodesChange}
-          edges={edges}
-          edgeTypes={edgeTypes}
-          onEdgesChange={onEdgesChange}
-          onConnect={onConnect}
-          onPaneClick={onPaneClick}
-          onNodeContextMenu={onNodeContextMenuCallback}
-          onDrop={(e) => onDrop(e, ref)}
-          onDragOver={onDragOver}
-          defaultEdgeOptions={{
-            type: "custom",
-            animated: true,
-          }}
-          fitView
-        >
-          <Background variant={BackgroundVariant.Lines} />
-          <MiniMap />
-          <Controls />
-          {contextMenu && (
-            <ContextMenu
-              onMoreDetails={onMoreDetails}
-              onDelete={deleteNode}
-              onDuplicate={duplicateNode}
-              onClose={onPaneClick}
-              {...contextMenu}
-            />
-          )}
-          <svg style={{ position: "absolute", width: 0, height: 0 }}>
-            <defs>
-              <linearGradient
-                id="edge-gradient"
-                x1="0%"
-                y1="0%"
-                x2="100%"
-                y2="0%"
-              >
-                <stop offset="0%" stopColor="#60a5fa" stopOpacity="0.8" />
-                <stop offset="100%" stopColor="#3b82f6" stopOpacity="0.8" />
-              </linearGradient>
-            </defs>
-          </svg>
-        </ReactFlow>
-      </div>
-      {/* Right Side */}
+      <ReactFlow
+        ref={ref}
+        nodes={nodes}
+        nodeTypes={nodeTypes}
+        onNodesChange={onNodesChange}
+        edges={edges}
+        edgeTypes={edgeTypes}
+        onEdgesChange={onEdgesChange}
+        onConnect={onConnect}
+        onPaneClick={onPaneClick}
+        onNodeContextMenu={onNodeContextMenuCallback}
+        onDrop={(e) => onDrop(e, ref)}
+        onDragOver={onDragOver}
+        defaultEdgeOptions={{
+          type: "custom",
+          animated: true,
+        }}
+        fitView
+      >
+        <Background variant={BackgroundVariant.Lines} />
+        <MiniMap />
+        <Controls />
+      </ReactFlow>
+
+      {/* Context Menu */}
+      {contextMenu && (
+        <ContextMenu
+          onMoreDetails={onMoreDetails}
+          onDelete={deleteNode}
+          onDuplicate={duplicateNode}
+          onClose={onPaneClick}
+          {...contextMenu}
+        />
+      )}
+
+      {/* Right Sidebar */}
       {nodeDetails && <RightSideMoreDetails {...nodeDetails} />}
 
       {/* Dialog */}

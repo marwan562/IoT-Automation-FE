@@ -14,11 +14,17 @@ const ActuatorNode = ({
   const [isActive, setIsActive] = useState(false);
 
   // Subscribe to MQTT topic and update the value
-  useConnectMqtt(data.topic, (message) => {
-    setValue(message);
-    setIsActive(true);
-    setTimeout(() => setIsActive(false), 1000);
-  });
+  useConnectMqtt(
+    data.topic,
+    (message) => {
+      setValue(message);
+      setIsActive(true);
+      console.log("actuator", message);
+      setTimeout(() => setIsActive(false), 1000);
+    },
+    [data.topic]
+  );
+  console.log("actuator", data);
 
   // Determine actuator status
   const isOn = value?.toLowerCase() === "on" || value === "1";

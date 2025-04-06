@@ -1,3 +1,5 @@
+import { ValuesSensor } from "../nodes/types";
+
 export type TContextMenu = {
   id: string;
   top: number | boolean;
@@ -5,21 +7,21 @@ export type TContextMenu = {
   right: number | boolean;
   bottom: number | boolean;
 };
-export type Operator = '>' | '<' | '>=' | '<=' | '==' | '!=' | 'between';
-export type ValueType = 'number' | 'text';
+export type Operator = ">" | "<" | ">=" | "<=" | "==" | "!=" | "===" | "!==";
+export type ValueType = "number" | "text";
 
 export interface ConditionConfig {
-  value: string | number;
+  value: ValuesSensor;
   operator: Operator;
-  target: string | number;
+  target: ValuesSensor;
   type: ValueType;
 }
 
 export interface ConditionResult {
   isValid: boolean;
   context: {
-    value: string | number;
+    value: ValuesSensor;
     operator: Operator;
-    target: string | number;
+    target: ValuesSensor;
   };
 }

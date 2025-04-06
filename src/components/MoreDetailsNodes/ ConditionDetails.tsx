@@ -3,11 +3,11 @@ import {
   AppNode,
   ConditionNode,
   Operations,
-  Operator,
 } from "../../nodes/types";
 import { ChangeEvent, FocusEvent, useEffect, useState } from "react";
 import { operations, operators } from "../../constant";
 import { ArrowLeftRight, Binary, Equal } from "lucide-react";
+import { Operator } from "../../types";
 
 type TProps = {
   data: Partial<AppNode> & NodeProps<ConditionNode>["data"];

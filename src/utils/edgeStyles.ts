@@ -1,69 +1,27 @@
+import { CSSProperties } from "react";
 
-type NodeType = "sensor" | "condition" | "actuator";
+export type NodeType = "sensor" | "condition" | "actuator";
 
-export const getEdgeStyle = (sourceType: NodeType, targetType: NodeType) => {
-  const styles: Record<
-    NodeType,
-    Record<NodeType, { stroke: string; strokeWidth: number; animation: string }>
-  > = {
-    sensor: {
-      condition: {
-        stroke: "url(#sensor-condition-gradient)",
-        strokeWidth: 2,
-        animation: "flow 15s linear infinite",
-      },
-      sensor: {
-        stroke: "url(#edge-gradient)",
-        strokeWidth: 2,
-        animation: "flow 20s linear infinite",
-      },
-      actuator: {
-        stroke: "url(#edge-gradient)",
-        strokeWidth: 2,
-        animation: "flow 20s linear infinite",
-      },
-    },
-    condition: {
-      actuator: {
-        stroke: "url(#condition-actuator-gradient)",
-        strokeWidth: 2,
-        animation: "flow 15s linear infinite",
-      },
-      sensor: {
-        stroke: "url(#edge-gradient)",
-        strokeWidth: 2,
-        animation: "flow 20s linear infinite",
-      },
-      condition: {
-        stroke: "url(#edge-gradient)",
-        strokeWidth: 2,
-        animation: "flow 20s linear infinite",
-      },
-    },
-    actuator: {
-      sensor: {
-        stroke: "url(#edge-gradient)",
-        strokeWidth: 2,
-        animation: "flow 20s linear infinite",
-      },
-      condition: {
-        stroke: "url(#edge-gradient)",
-        strokeWidth: 2,
-        animation: "flow 20s linear infinite",
-      },
-      actuator: {
-        stroke: "url(#edge-gradient)",
-        strokeWidth: 2,
-        animation: "flow 20s linear infinite",
-      },
-    },
+const gradientMap: Record<string, string> = {
+  "sensor->condition": "url(#sensor-condition-gradient)",
+  "condition->actuator": "url(#condition-actuator-gradient)",
+  "condition->condition": "url(#condition-condition-gradient)",
+  "sensor->sensor": "url(#edge-gradient)",
+  "actuator->actuator": "url(#edge-gradient)",
+  "actuator->condition": "url(#edge-gradient)",
+  "sensor->actuator": "url(#edge-gradient)",
+  "actuator->sensor": "url(#sensor-actuator-gradient)",
+  "condition->sensor": "url(#sensor-condition-gradient)",
+};
+
+export const getEdgeStyle = (
+  sourceType: NodeType,
+  targetType: NodeType
+): CSSProperties => {
+  const key = `${sourceType}->${targetType}`;
+  return {
+    stroke: gradientMap[key] || "url(#edge-gradient)",
+    strokeWidth: 2,
+    animation: "dash 2s linear infinite", // Restored animation property for visual consistency
   };
-
-  return (
-    styles[sourceType]?.[targetType] || {
-      stroke: "url(#edge-gradient)",
-      strokeWidth: 2,
-      animation: "flow 20s linear infinite",
-    }
-  );
 };

@@ -1,27 +1,27 @@
 import type { Node, BuiltInNode } from "@xyflow/react";
-import { ReactNode } from "react";
-
-export type Operator = ">=" | "<=" | "==" | ">" | "<"; // Extendable list of operators
+import { Operator } from "../types";
 
 export type Condition = {
-  [key in string]?: [Variable, string]; // Operator maps to a tuple
+  [key in string]?: [Variable, string];
 };
 
 type Variable = {
   var: string;
 };
 
+export type ValuesSensor = string | number;
+
 interface TSensorLabel {
   label: string;
   topic: string;
-  value: ReactNode;
+  value: ValuesSensor;
   [key: string]: unknown;
 }
 
-interface TConditionLabel {
+interface TConditionLabel<T> {
   label: string;
   operator: Operator;
-  value: string;
+  value: T; // this value come from the sensor or others connected nodes
   if: Condition[];
   [key: string]: unknown;
 }
@@ -36,7 +36,7 @@ interface TActuatorLabel {
 export type PositionLoggerNode = Node<{ label: string }, "position-logger">;
 export type DeviceLoggerNode = Node<{ label: string }, "device-logger">;
 export type SensorsDeviceNode = Node<TSensorLabel, "sensor">;
-export type ConditionNode = Node<TConditionLabel, "condition">;
+export type ConditionNode = Node<TConditionLabel<ValuesSensor>, "condition">;
 export type ActuatorNode = Node<TActuatorLabel, "actuator">;
 
 export type CustomNode =
