@@ -175,6 +175,19 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
               ],
               operator: "==",
             }
+          : type === "filter"
+          ? {
+              label: "Filter Node",
+              operator: "==",
+              filterValue: 0,
+              valueType: "number",
+            }
+          : type === "debugger"
+          ? {
+              label: "Debugger Node",
+              logs: [],
+              isActive: true,
+            }
           : { label: `${type} Node` },
     };
 

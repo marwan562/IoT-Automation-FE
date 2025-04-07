@@ -3,7 +3,7 @@ import { type ActuatorNode } from "./types";
 import { memo, useState } from "react";
 import useConnectMqtt from "../hooks/useConnectMqtt";
 import { Power, Zap, Activity } from "lucide-react";
-import "../styles/handles.actuator.css";
+import { nodeColors } from "../utils/edgeStyles";
 
 const ActuatorNode = ({
   data,
@@ -29,12 +29,15 @@ const ActuatorNode = ({
   // Determine actuator status
   const isOn = value?.toLowerCase() === "on" || value === "1";
   const statusColor = isOn ? "bg-green-500" : "bg-red-500";
+  
+  // Get actuator colors from our color system
+  const actuatorColor = nodeColors.actuator;
 
   return (
     <div
+      style={{border: `2px solid ${selected ? actuatorColor.from : "white"}`}}
       className={`
         shadow-lg rounded-lg bg-white border-2 
-        ${selected ? "border-orange-500" : "border-gray-200"}
         transition-all duration-300 ease-in-out
         hover:shadow-xl transform hover:-translate-y-1
         min-w-[220px]
@@ -42,9 +45,11 @@ const ActuatorNode = ({
     >
       {/* Header */}
       <div
-        className="bg-gradient-to-r from-orange-500 to-orange-600 
-                    text-white px-4 py-2 rounded-t-lg 
+        className="text-white px-4 py-2 rounded-t-lg 
                     flex items-center justify-between"
+        style={{
+          background: `linear-gradient(to right, ${actuatorColor.from}, ${actuatorColor.to})`
+        }}
       >
         <div className="flex items-center gap-2">
           <Power className="w-5 h-5" />
@@ -101,10 +106,11 @@ const ActuatorNode = ({
         type="target"
         isConnectable={isConnectable}
         position={Position.Top}
-        style={{ top: -6 }}
-        className={`actuator-handle actuator-handle-target ${
-          isConnectable ? "connected" : ""
-        }`}
+        style={{ 
+          top: -6,
+          backgroundColor: actuatorColor.from 
+        }}
+        className={`actuator-handle actuator-handle-target`}
       />
     </div>
   );

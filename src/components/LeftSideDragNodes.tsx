@@ -6,11 +6,16 @@ import {
   Power,
   Trash2,
   Workflow,
+  Filter,
+  Clock,
+  Bug,
+  Timer,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStoreDialog } from "../store";
 import { useShallow } from "zustand/shallow";
 import { SelectorDialog } from "../store/type";
+import { nodeColors } from "../utils/edgeStyles";
 
 type TProps = {
   onDragStart: (event: React.DragEvent, type: string) => void;
@@ -35,22 +40,43 @@ const LeftSideDragNodes = ({ onDragStart }: TProps) => {
       type: "sensor",
       label: "Sensor Node",
       icon: ThermometerSun,
-      color: "blue",
       description: "Collects data from sensors",
-    },
-    {
-      type: "condition",
-      label: "Condition Node",
-      icon: Split,
-      color: "purple",
-      description: "Evaluates conditions",
     },
     {
       type: "actuator",
       label: "Actuator Node",
       icon: Power,
-      color: "orange",
       description: "Controls actuators",
+    },
+    {
+      type: "condition",
+      label: "Condition Node",
+      icon: Split,
+      description: "Evaluates conditions",
+    },
+    {
+      type: "filter",
+      label: "Filter Node",
+      icon: Filter,
+      description: "Filters data based on criteria",
+    },
+    {
+      type: "dateTime",
+      label: "Date & Time Node",
+      icon: Clock,
+      description: "Triggers based on time and date",
+    },
+    {
+      type: "timeout",
+      label: "Timeout Node",
+      icon: Timer,
+      description: "Triggers after a specified duration",
+    },
+    {
+      type: "debugger",
+      label: "Debugger Node",
+      icon: Bug,
+      description: "Monitors and logs system events",
     },
   ];
 
@@ -65,6 +91,19 @@ const LeftSideDragNodes = ({ onDragStart }: TProps) => {
       document.removeEventListener("mousedown", handleClickOutside);
     };
   }, []);
+
+  // shourtcut open left side bar with ctrl + e 
+  useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.ctrlKey && event.key === "e") {
+        setOpen(!open);
+      }
+    };
+    document.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [open]);
 
   return (
     <div
@@ -94,80 +133,86 @@ const LeftSideDragNodes = ({ onDragStart }: TProps) => {
 
       {/* Sidebar Content */}
       {!open && (
-        <div className="p-6 space-y-6">
+        <div className="h-full flex flex-col">
           {/* Header */}
-          <div className="space-y-1">
+          <div className="p-6 space-y-1">
             <h2 className="text-xl font-bold text-gray-800">Nodes</h2>
             <p className="text-sm text-gray-500">
               Drag and drop to create flows
             </p>
           </div>
 
-          {/* Draggable Nodes */}
-          <div className="space-y-3">
-            {nodeTypes.map((node) => (
-              <div
-                key={node.type}
-                draggable
-                onDragStart={(event) => onDragStart(event, node.type)}
-                className={`
-                  group relative p-3 rounded-lg cursor-grab
-                  border-2 border-${node.color}-200
-                  hover:border-${node.color}-400
-                  bg-gradient-to-r from-${node.color}-50 to-white
-                  transition-all duration-200 hover:shadow-md
-                `}
-              >
-                <div className="flex items-center gap-3">
-                  <node.icon className={`w-5 h-5 text-${node.color}-500`} />
-                  <div>
-                    <p className="font-medium text-gray-700">{node.label}</p>
-                    <p className="text-xs text-gray-500">{node.description}</p>
+          {/* Scrollable Content */}
+          <div className="flex-1 overflow-y-auto px-6 pb-6">
+            {/* Draggable Nodes */}
+            <div className="space-y-3">
+              {nodeTypes.map((node) => (
+                <div
+                  key={node.type}
+                  draggable
+                  onDragStart={(event) => onDragStart(event, node.type)}
+                  className={`
+                    group relative p-3 rounded-lg cursor-grab
+                    border-2 border-gray-200
+                    hover:border-gray-400
+                    transition-all duration-200 hover:shadow-md
+                  `}
+                  style={{
+                    borderColor: nodeColors[node.type as keyof typeof nodeColors].from,
+                    background: `linear-gradient(to right, ${nodeColors[node.type as keyof typeof nodeColors].from}, ${nodeColors[node.type as keyof typeof nodeColors].to})`,
+                  }}
+                >
+                  <div className="flex items-center gap-3">
+                    <node.icon className="w-5 h-5 text-white" />
+                    <div>
+                      <p className="font-medium text-white">{node.label}</p>
+                      <p className="text-xs text-white/80">{node.description}</p>
+                    </div>
+                  </div>
+
+                  {/* Drag Handle Indicator */}
+                  <div
+                    className={`
+                    absolute inset-y-0 right-2 flex items-center
+                    opacity-0 group-hover:opacity-100 transition-opacity
+                  `}
+                  >
+                    <div className="w-1.5 h-8 rounded-full bg-white/20" />
                   </div>
                 </div>
+              ))}
+            </div>
 
-                {/* Drag Handle Indicator */}
-                <div
-                  className={`
-                  absolute inset-y-0 right-2 flex items-center
-                  opacity-0 group-hover:opacity-100 transition-opacity
+            {/* Action Buttons */}
+            <div className="space-y-3 pt-4 mt-6 border-t border-gray-200">
+              <button
+                onClick={saveAutomation}
+                className={`
+                  cursor-pointer
+                  flex items-center justify-center gap-2 w-full
+                  px-4 py-2 rounded-lg
+                  bg-blue-500 hover:bg-blue-600
+                  text-white font-medium transition-colors
                 `}
-                >
-                  <div className="w-1.5 h-8 rounded-full bg-gray-300" />
-                </div>
-              </div>
-            ))}
-          </div>
+              >
+                <Workflow size={18} />
+                Save Automation
+              </button>
 
-          {/* Action Buttons */}
-          <div className="space-y-3 pt-4 border-t border-gray-200">
-            <button
-              onClick={saveAutomation}
-              className={`
-                cursor-pointer
-                flex items-center justify-center gap-2 w-full
-                px-4 py-2 rounded-lg
-                bg-blue-500 hover:bg-blue-600
-                text-white font-medium transition-colors
-              `}
-            >
-              <Workflow size={18} />
-              Save Automation
-            </button>
-
-            <button
-              onClick={clearAutomation}
-              className={`
-                cursor-pointer
-                flex items-center justify-center gap-2 w-full
-                px-4 py-2 rounded-lg
-                bg-red-100 hover:bg-red-200
-                text-red-600 font-medium transition-colors
-              `}
-            >
-              <Trash2 size={18} />
-              Clear Automation
-            </button>
+              <button
+                onClick={clearAutomation}
+                className={`
+                  cursor-pointer
+                  flex items-center justify-center gap-2 w-full
+                  px-4 py-2 rounded-lg
+                  bg-red-100 hover:bg-red-200
+                  text-red-600 font-medium transition-colors
+                `}
+              >
+                <Trash2 size={18} />
+                Clear Automation
+              </button>
+            </div>
           </div>
         </div>
       )}

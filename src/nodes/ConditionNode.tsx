@@ -2,18 +2,19 @@ import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { SensorsDeviceNode, type ConditionNode } from "./types";
 import { Split, AlertTriangle } from "lucide-react";
 import { useState, useEffect, memo, useCallback, useRef } from "react";
-import "../styles/handles-condition.css";
 import { ConditionConfig, Operator, ValueType } from "../types";
 import { useStoreNode } from "../store";
 import { useShallow } from "zustand/shallow";
 import { ConditionEvaluator } from "../services/conditionEvaluator";
 import { SelectorNode } from "../store/type";
+import { nodeColors } from "../utils/edgeStyles";
+import ConditionExpression from "../components/ConditionExpression";
 
 const selectorNode: SelectorNode = (state) => ({
   getSourceNodes: state.getSourceNodes,
 });
 
-const ConditionNode = ({ data, selected, id }: NodeProps<ConditionNode>) => {
+const ConditionNode = ({ data, selected, id, isConnectable }: NodeProps<ConditionNode>) => {
   const condition = Object.keys(data.if[0])[0] as Operator;
   const payload = data.if?.[0]?.[condition]?.[1] ?? "";
   const [isValid, setIsValid] = useState(false);
@@ -21,6 +22,9 @@ const ConditionNode = ({ data, selected, id }: NodeProps<ConditionNode>) => {
   const { getSourceNodes } = useStoreNode(useShallow(selectorNode));
   const sourceNodes = getSourceNodes?.(id) ?? [];
   const prevValueRef = useRef(data.value);
+
+  // Get condition colors from our color system
+  const conditionColor = nodeColors.condition;
 
   // Get the value from connected sensor
   const getSensorValue = useCallback(() => {
@@ -67,9 +71,9 @@ const ConditionNode = ({ data, selected, id }: NodeProps<ConditionNode>) => {
 
   return (
     <div
+      style={{border: `2px solid ${selected ? conditionColor.from : "white"}`}}
       className={`
         shadow-lg rounded-lg border-2
-        ${selected ? "border-purple-500" : "border-gray-200"}
         ${isValid ? "bg-green-50" : "bg-red-50"}
         transition-all duration-300 ease-in-out
         hover:shadow-xl transform hover:-translate-y-1
@@ -78,9 +82,11 @@ const ConditionNode = ({ data, selected, id }: NodeProps<ConditionNode>) => {
     >
       {/* Header */}
       <div
-        className="bg-gradient-to-r from-purple-500 to-purple-600 
-                    text-white px-4 py-2 rounded-t-lg 
+        className="text-white px-4 py-2 rounded-t-lg 
                     flex items-center justify-between"
+        style={{
+          background: `linear-gradient(to right, ${conditionColor.from}, ${conditionColor.to})`
+        }}
       >
         <div className="flex items-center gap-2">
           <Split className="w-5 h-5" />
@@ -96,20 +102,7 @@ const ConditionNode = ({ data, selected, id }: NodeProps<ConditionNode>) => {
       <div className="px-4 py-3">
         <div className="space-y-3">
           {/* Condition Expression */}
-          <div
-            className="flex items-center justify-center space-x-2 
-                        font-mono text-sm p-2 rounded-lg
-                        bg-white/50 backdrop-blur-sm shadow-inner"
-          >
-            <span className="text-purple-700">if</span>
-            <span className="px-2 py-1 bg-purple-100 rounded text-purple-700">
-              {String(currentValue)}
-            </span>
-            <span className="text-purple-500 font-bold">{condition}</span>
-            <span className="px-2 py-1 bg-purple-100 rounded text-purple-700">
-              {payload}
-            </span>
-          </div>
+          <ConditionExpression currentValue={currentValue} condition={condition} payload={payload} />
 
           {/* Result */}
           <div
@@ -128,63 +121,59 @@ const ConditionNode = ({ data, selected, id }: NodeProps<ConditionNode>) => {
         </div>
       </div>
 
-      {/* Handles */}
       {/* Handles with Path Indicators */}
-      <div className={`condition-node ${isValid ? "valid" : "invalid"}`}>
-        <div className="flex justify-center gap-8 px-4 py-2 border-t border-gray-200">
-          <div
-            className={`
-        flex items-center gap-2 text-xs font-medium
-        ${isValid ? "text-green-600" : "text-gray-400"}
-        transition-colors duration-300
-      `}
-          >
-            <div
-              className={`
-          w-2 h-2 rounded-full
-          ${isValid ? "bg-green-500" : "bg-gray-300"}
-          transition-colors duration-300
-        `}
-            />
+      <div className={`p-4 rounded-lg bg-white border-2 border-gray-200 transition-all duration-300 ease-in-out
+                    ${isValid ? "bg-green-50 border-green-500" : "bg-red-50  border-red-500"}`}>
+        <div className="flex justify-center gap-8 px-4 py-2 border-gray-200">
+          <div className={`flex items-center gap-2 text-xs font-medium
+                          transition-colors duration-300
+                          ${isValid ? "text-green-600" : "text-gray-400"}`}>
+            <div className={`w-2 h-2 rounded-full transition-colors duration-300 
+                          ${isValid ? "bg-green-500" : "bg-gray-300"}`} />
             <span>True Path</span>
           </div>
-          <div
-            className={`
-          flex items-center gap-2 text-xs font-medium
-          ${!isValid ? "text-red-600" : "text-gray-400"}
-          transition-colors duration-300
-        `}
-          >
-            <div
-              className={`
-          w-2 h-2 rounded-full
-          ${!isValid ? "bg-red-500" : "bg-gray-300"}
-          transition-colors duration-300
-        `}
-            />
+          <div className={`flex items-center gap-2 text-xs font-medium
+                          transition-colors duration-300
+                          ${!isValid ? "text-red-600" : "text-gray-400"}`}>
+            <div className={`w-2 h-2 rounded-full transition-colors duration-300
+                          ${!isValid ? "bg-red-500" : "bg-gray-300"}`} />
             <span>False Path</span>
           </div>
         </div>
+        
+        {/* Handle connectors styled with inline styles instead of class names */}
         <Handle
-          type="target"
+          type="target" 
+          className="react-flow__handle-target"
           position={Position.Top}
-          className="condition-handle"
-          style={{ top: -4 }}
+          style={{ 
+            top: -4,
+            backgroundColor:conditionColor.from 
+          }}
+          isConnectable={isConnectable}
         />
 
         <Handle
           type="source"
+          className="react-flow__handle-source true-path"
           position={Position.Bottom}
-          className="condition-handle true-path"
-          style={{ bottom: -4, left: "30%" }}
+          style={{ 
+            bottom: -4, 
+          }}
           id="true"
+          isConnectable={isConnectable}
         />
+        
         <Handle
           type="source"
+          className="react-flow__handle-source false-path"
           position={Position.Bottom}
-          className="condition-handle false-path"
-          style={{ bottom: -4, left: "70%" }}
+          style={{ 
+            bottom: -4, 
+            backgroundColor: "#EF4444", // Red for false path
+          }}
           id="false"
+          isConnectable={isConnectable}
         />
       </div>
     </div>

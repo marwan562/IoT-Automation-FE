@@ -3,10 +3,10 @@ import { type SensorsDeviceNode } from "./types";
 import { memo, useEffect, useState } from "react";
 import useConnectMqtt from "../hooks/useConnectMqtt";
 import { ThermometerSun, Activity } from "lucide-react";
-import "../styles/handles-sensor.css";
 import { SelectorNode } from "../store/type";
 import { useStoreNode } from "../store";
 import { useShallow } from "zustand/shallow";
+import { nodeColors } from "../utils/edgeStyles";
 
 const selectorNode: SelectorNode = (state) => ({
   getTargetNodes: state.getTargetNodes,
@@ -17,6 +17,7 @@ const SensorsDeviceNode = ({
   id,
   data,
   selected,
+  isConnectable,
 }: NodeProps<SensorsDeviceNode>) => {
   const [value, setValue] = useState(data.value);
   const [isActive, setIsActive] = useState(false);
@@ -52,11 +53,14 @@ const SensorsDeviceNode = ({
     }
   }, [value, id, getTargetNodes, updateNodeData]);
 
+  // Get sensor colors from our color system
+  const sensorColor = nodeColors.sensor;
+
   return (
     <div
+      style={{border: `2px solid ${selected ? sensorColor.from : "white"}`}}
       className={`
         shadow-lg rounded-lg bg-white border-2 
-        ${selected ? "border-blue-500" : "border-gray-200"} 
         transition-all duration-200 ease-in-out
         hover:shadow-xl transform hover:-translate-y-1
         min-w-[200px]
@@ -64,9 +68,11 @@ const SensorsDeviceNode = ({
     >
       {/* Header */}
       <div
-        className="bg-gradient-to-r from-blue-500 to-blue-600 
-                    text-white px-4 py-2 rounded-t-lg 
+        className="text-white px-4 py-2 rounded-t-lg 
                     flex items-center justify-between"
+        style={{
+          background: `linear-gradient(to right, ${sensorColor.from}, ${sensorColor.to})`
+        }}
       >
         <div className="flex items-center gap-2">
           <ThermometerSun className="w-5 h-5" />
@@ -112,15 +118,16 @@ const SensorsDeviceNode = ({
       </div>
 
       {/* Handle */}
-
       <Handle
         type="source"
         position={Position.Bottom}
         id="source"
         style={{
           bottom: -4,
+          backgroundColor: sensorColor.to,
         }}
         className="react-flow__handle-source"
+        isConnectable={isConnectable}
       />
     </div>
   );

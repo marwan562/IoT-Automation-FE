@@ -5,7 +5,7 @@ import {
   MarkerType,
   Node,
 } from "@xyflow/react";
-import { getEdgeStyle } from "../utils/edgeStyles";
+import { getEdgeStyle, generateAllGradients } from "../utils/edgeStyles";
 import { useStoreNode } from "../store";
 import { useShallow } from "zustand/shallow";
 import { useCallback, useMemo } from "react";
@@ -42,13 +42,20 @@ export function CustomEdge({
   const style = useMemo(() => {
     const sourceType = source.split("-")[0] as NodeType;
     const targetType = target.split("-")[0] as NodeType;
-    const edgeStyle = getEdgeStyle(sourceType, targetType);
+    const edgeStyle = getEdgeStyle(
+      sourceType, 
+      targetType, 
+      sourceX, 
+      sourceY, 
+      targetX, 
+      targetY
+    );
 
     return {
       ...edgeStyle,
       markerEnd: MarkerType.ArrowClosed,
     };
-  }, [source, target]);
+  }, [source, target, sourceX, sourceY, targetX, targetY]);
 
   const onEdgeClick = useCallback(() => {
     if (removeEdge) {
@@ -57,59 +64,26 @@ export function CustomEdge({
     }
   }, [id, removeEdge]);
 
+  // Generate all the possible gradient combinations for the defs section
+  const allGradients = useMemo(() => 
+    generateAllGradients(sourceX, sourceY, targetX, targetY), 
+    [sourceX, sourceY, targetX, targetY]
+  );
+
   return (
     <>
       {/* Gradient Definitions */}
-
       <defs>
-        <linearGradient
-          id="sensor-condition-gradient"
-          x1="0%"
-          y1="0%"
-          x2="100%"
-          y2="0%"
-        >
-          <stop offset="0%" stopColor="#10B981" />
-          <stop offset="100%" stopColor="#6366F1" />
-        </linearGradient>
+        {allGradients}
 
-        <linearGradient
-          id="condition-actuator-gradient"
-          x1="0%"
-          y1="0%"
-          x2="100%"
-          y2="0%"
-        >
-          <stop offset="0%" stopColor="#6366F1" />
-          <stop offset="100%" stopColor="#EC4899" />
-        </linearGradient>
-
-        <linearGradient id="edge-gradient" x1="0%" y1="0%" x2="100%" y2="0%">
-          <stop offset="0%" stopColor="#2563EB" />
-          <stop offset="100%" stopColor="#4F46E5" />
-        </linearGradient>
-
-        <linearGradient
-          id="condition-condition-gradient"
-          x1="0%"
-          y1="0%"
-          x2="100%"
-          y2="0%"
-        >
-          <stop offset="0%" stopColor="#F59E0B" />
-          <stop offset="100%" stopColor="#EF4444" />
-        </linearGradient>
-
-        <linearGradient
-          id="sensor-actuator-gradient"
-          x1="0%"
-          y1="0%"
-          x2="100%"
-          y2="0%"
-        >
-          <stop offset="0%" stopColor="#34D399" />
-          <stop offset="100%" stopColor="#F472B6" />
-        </linearGradient>
+        {/* Add filter for glow effect */}
+        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
+          <feGaussianBlur stdDeviation="2" result="coloredBlur" />
+          <feMerge>
+            <feMergeNode in="coloredBlur" />
+            <feMergeNode in="SourceGraphic" />
+          </feMerge>
+        </filter>
       </defs>
 
       {/* Background Path */}
@@ -165,17 +139,6 @@ export function CustomEdge({
           </foreignObject>
         )}
       </g>
-
-      {/* Add filter for glow effect */}
-      <defs>
-        <filter id="glow" x="-50%" y="-50%" width="200%" height="200%">
-          <feGaussianBlur stdDeviation="2" result="coloredBlur" />
-          <feMerge>
-            <feMergeNode in="coloredBlur" />
-            <feMergeNode in="SourceGraphic" />
-          </feMerge>
-        </filter>
-      </defs>
     </>
   );
 }

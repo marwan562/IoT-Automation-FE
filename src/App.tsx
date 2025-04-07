@@ -32,6 +32,8 @@ import useWebSocket from "./hooks/useWebSocket";
 import "./styles/edges.css";
 import "@xyflow/react/dist/style.css";
 
+import "./styles/global-handles.css";
+
 const edgeTypes = {
   custom: CustomEdge,
 };
@@ -116,9 +118,9 @@ export default function App() {
   useWebSocket(WS_URL, handleWebSocketMessage);
 
   return (
-    <div className=" relative flex min-h-0 h-screen">
+    <div className=" relative flex h-screen">
       {/* Left Sidebar */}
-      <div className=" absolute left-0 z-10 w-fit">
+      <div className="absolute left-0 z-10 w-fit h-full">
         <LeftSideDragNodes onDragStart={onDragStart} />
       </div>
 

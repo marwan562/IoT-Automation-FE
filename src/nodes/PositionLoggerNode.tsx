@@ -5,6 +5,7 @@ export function PositionLoggerNode({
   positionAbsoluteX,
   positionAbsoluteY,
   data,
+  isConnectable,
 }: NodeProps<PositionLoggerNode>) {
   const x = `${Math.round(positionAbsoluteX)}px`;
   const y = `${Math.round(positionAbsoluteY)}px`;
@@ -16,8 +17,8 @@ export function PositionLoggerNode({
         {x} {y}
       </div>
 
-      <Handle type="target" position={Position.Top} />
-      <Handle type="source" position={Position.Bottom} />
+      <Handle type="target" position={Position.Top} isConnectable={isConnectable} />
+      <Handle type="source" position={Position.Bottom} isConnectable={isConnectable} />
     </div>
   );
 }

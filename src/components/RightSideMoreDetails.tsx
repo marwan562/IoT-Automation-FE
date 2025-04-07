@@ -6,6 +6,7 @@ import { useShallow } from "zustand/shallow";
 import ActuatorDetails from "./MoreDetailsNodes/ActuatorDetails";
 import { X, Settings2, ChevronRight } from "lucide-react";
 import ConditionDetails from "./MoreDetailsNodes/ ConditionDetails";
+import FilterDetails from "./MoreDetailsNodes/FilterDetails";
 
 type TProps = {
   id: string;
@@ -25,6 +26,10 @@ const detailsNodeByType: Record<
   sensor: SensorDetails,
   condition: ConditionDetails,
   actuator: ActuatorDetails,
+  filter: FilterDetails,
+  dateTime: SensorDetails,
+  debugger: SensorDetails,
+  timeout: SensorDetails,
 };
 
 function RightSideMoreDetails({ id, type, data }: TProps) {
