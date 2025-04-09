@@ -58,5 +58,20 @@ export interface AppStateDialog {
   saveAutomation: () => void;
 }
 
+export interface Toaster {
+  id: string;
+  title: string;
+  description: string;
+  status: "success" | "error" | "info" | "warning";
+  position: "top-right" | "top-left" | "bottom-right" | "bottom-left";
+}
+
+export interface ToasterStore {
+  toasters: Toaster[];
+  addToast: (notification: Omit<Toaster, "id">) => void;
+  removeToast: (id: string) => void;
+}
+
 export type SelectorNode = (state: AppStateNode) => Partial<AppStateNode>;
 export type SelectorDialog = (state: AppStateDialog) => Partial<AppStateDialog>;
+export type SelectorToaster = (state: ToasterStore) => Partial<ToasterStore>;

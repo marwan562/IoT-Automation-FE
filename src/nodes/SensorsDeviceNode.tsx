@@ -58,7 +58,7 @@ const SensorsDeviceNode = ({
 
   return (
     <div
-      style={{border: `2px solid ${selected ? sensorColor.from : "white"}`}}
+      style={{ border: `2px solid ${selected ? sensorColor.from : "white"}` }}
       className={`
         shadow-lg rounded-lg bg-white border-2 
         transition-all duration-200 ease-in-out
@@ -71,7 +71,7 @@ const SensorsDeviceNode = ({
         className="text-white px-4 py-2 rounded-t-lg 
                     flex items-center justify-between"
         style={{
-          background: `linear-gradient(to right, ${sensorColor.from}, ${sensorColor.to})`
+          background: `linear-gradient(to right, ${sensorColor.from}, ${sensorColor.to})`,
         }}
       >
         <div className="flex items-center gap-2">

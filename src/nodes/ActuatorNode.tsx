@@ -24,7 +24,6 @@ const ActuatorNode = ({
     },
     [data.topic]
   );
-  console.log("actuator", data);
 
   // Determine actuator status
   const isOn = value?.toLowerCase() === "on" || value === "1";

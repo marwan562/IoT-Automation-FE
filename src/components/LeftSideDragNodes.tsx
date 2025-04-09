@@ -30,7 +30,7 @@ const selectorDialog: SelectorDialog = (state) => ({
 
 const LeftSideDragNodes = ({ onDragStart }: TProps) => {
   const ref = useRef<HTMLDivElement>(null);
-  const [open, setOpen] = useState(false);
+  const [open, setOpen] = useState(true);
   const { saveAutomation, clearAutomation } = useStoreDialog(
     useShallow(selectorDialog)
   );
@@ -92,7 +92,7 @@ const LeftSideDragNodes = ({ onDragStart }: TProps) => {
     };
   }, []);
 
-  // shourtcut open left side bar with ctrl + e 
+  // shourtcut open left side bar with ctrl + e
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
       if (event.ctrlKey && event.key === "e") {
@@ -158,15 +158,26 @@ const LeftSideDragNodes = ({ onDragStart }: TProps) => {
                     transition-all duration-200 hover:shadow-md
                   `}
                   style={{
-                    borderColor: nodeColors[node.type as keyof typeof nodeColors].from,
-                    background: `linear-gradient(to right, ${nodeColors[node.type as keyof typeof nodeColors].from}, ${nodeColors[node.type as keyof typeof nodeColors].to})`,
+                    borderColor:
+                      nodeColors[node.type as keyof typeof nodeColors].from,
+                    background: `linear-gradient(to left, ${
+                      nodeColors[node.type as keyof typeof nodeColors].from
+                    }, white`,
                   }}
                 >
                   <div className="flex items-center gap-3">
-                    <node.icon className="w-5 h-5 text-white" />
+                    <node.icon
+                      style={{
+                        color:
+                          nodeColors[node.type as keyof typeof nodeColors].from,
+                      }}
+                      className="w-5 h-5"
+                    />
                     <div>
-                      <p className="font-medium text-white">{node.label}</p>
-                      <p className="text-xs text-white/80">{node.description}</p>
+                      <p className="font-medium text-black/90">{node.label}</p>
+                      <p className="text-xs text-gray-500">
+                        {node.description}
+                      </p>
                     </div>
                   </div>
 

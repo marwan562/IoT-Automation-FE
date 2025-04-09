@@ -7,6 +7,8 @@ import ActuatorDetails from "./MoreDetailsNodes/ActuatorDetails";
 import { X, Settings2, ChevronRight } from "lucide-react";
 import ConditionDetails from "./MoreDetailsNodes/ ConditionDetails";
 import FilterDetails from "./MoreDetailsNodes/FilterDetails";
+import DebuggerDetails from "./MoreDetailsNodes/DebuggerDetails";
+import DateTimeDetails from "./MoreDetailsNodes/DateTimeDetails";
 
 type TProps = {
   id: string;
@@ -27,8 +29,8 @@ const detailsNodeByType: Record<
   condition: ConditionDetails,
   actuator: ActuatorDetails,
   filter: FilterDetails,
-  dateTime: SensorDetails,
-  debugger: SensorDetails,
+  dateTime: DateTimeDetails,
+  debugger: DebuggerDetails,
   timeout: SensorDetails,
 };
 
@@ -45,8 +47,10 @@ function RightSideMoreDetails({ id, type, data }: TProps) {
   const renderDetailsNode = createElement(
     detailsNodeByType[type as Exclude<AppNode["type"], undefined>],
     {
-      data,
-      handleUpdate,
+      data: type === 'datetime' ? data.data : data,
+      handleUpdate: (updatedData: Partial<AppNode>) => {
+        updateNodeData(id, updatedData);
+      },
     }
   );
 

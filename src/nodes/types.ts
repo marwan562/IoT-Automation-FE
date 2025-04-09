@@ -1,5 +1,6 @@
-import type { Node, BuiltInNode } from "@xyflow/react";
+import type { Node, BuiltInNode, Position } from "@xyflow/react";
 import { Operator } from "../types";
+import { MqttOptions } from "../hooks/useConnectMqtt";
 
 export type Condition = {
   [key in string]?: [Variable, string];
@@ -30,7 +31,7 @@ interface TConditionLabel<T> {
   [key: string]: unknown;
 }
 
-interface TActuatorLabel {
+export interface TActuatorLabel extends MqttOptions{
   label: string;
   topic: string;
   status: string;
@@ -50,29 +51,43 @@ interface TFilterLabel {
   [key: string]: unknown;
 }
 
-interface TDateTimeLabel {
-  label: string;
+export interface TDateTimeLabel {
+  label?: string;
   time: string;
   date: string;
   isActive: boolean;
   repeat: boolean;
-  days: string[];
+  activeDays: number[];
+  onTrigger?: () => void;
   width?: number;
   height?: number;
   [key: string]: unknown;
 }
 
-interface TDebuggerLabel {
-  label: string;
-  logs: Array<{
-    timestamp: string;
-    message: string;
-    level: "info" | "warning" | "error" | "success";
-  }>;
-  isActive: boolean;
+export interface LogEntry {
+  message: string;
+  level: 'info' | 'warning' | 'error';
+  timestamp: string;
+}
+
+export interface DebuggerNode {
+  id: string;
+  type: 'debugger';
+  position: { x: number; y: number };
+  data: {
+    label: string;
+    isActive: boolean;
+    logLevel: 'info' | 'warning' | 'error';
+    autoScroll: boolean;
+    logs: LogEntry[];
+    onTrigger?: (data: any) => void;
+    width?: number;
+    height?: number;
+  };
   width?: number;
   height?: number;
-  [key: string]: unknown;
+  sourcePosition?: Position;
+  targetPosition?: Position;
 }
 
 interface TTimeoutLabel {
@@ -92,15 +107,7 @@ export type SensorsDeviceNode = Node<TSensorLabel, "sensor">;
 export type ConditionNode = Node<TConditionLabel<ValuesSensor>, "condition">;
 export type ActuatorNode = Node<TActuatorLabel, "actuator">;
 export type FilterNode = Node<TFilterLabel, "filter">;
-export type DateTimeNode = Node<{
-  time: string;
-  date: string;
-  isActive: boolean;
-  repeat: boolean;
-  days: number[];
-  onTrigger: () => void;
-}>;
-export type DebuggerNode = Node<TDebuggerLabel, "debugger">;
+export type DateTimeNode = Node<TDateTimeLabel, "dateTime">;
 export type TimeoutNode = Node<TTimeoutLabel, "timeout">;
 
 export type CustomNode =
@@ -111,7 +118,6 @@ export type CustomNode =
   | ActuatorNode
   | FilterNode
   | DateTimeNode
-  | DebuggerNode
   | TimeoutNode;
 
 export type AppNode = BuiltInNode | CustomNode;

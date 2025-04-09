@@ -1,7 +1,15 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
 import { type FilterNode } from "./types";
 import { memo, useEffect, useState } from "react";
-import { Filter, Activity } from "lucide-react";
+import {
+  Filter,
+  ChevronDown,
+  ChevronUp,
+  Bell,
+  BellOff,
+  CheckCircle2,
+  XCircle,
+} from "lucide-react";
 import { SelectorNode } from "../store/type";
 import { useStoreNode } from "../store";
 import { useShallow } from "zustand/shallow";
@@ -25,7 +33,12 @@ const FilterNode = ({
   const [outputValue, setOutputValue] = useState<any>(null);
   const [isActive, setIsActive] = useState(false);
   const [isFiltering, setIsFiltering] = useState(false);
-  
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [isAlertEnabled, setIsAlertEnabled] = useState(data.isAlertEnabled);
+  const [filterHistory, setFilterHistory] = useState<
+    Array<{ value: any; passed: boolean; timestamp: string }>
+  >([]);
+
   const { getTargetNodes, updateNodeData, getSourceNodes } = useStoreNode(
     useShallow(selectorNode)
   );
@@ -39,42 +52,54 @@ const FilterNode = ({
     const sourceNodes = getSourceNodes?.(id) ?? [];
 
     if (sourceNodes.length > 0) {
-      // Monitor for changes from source nodes
-        sourceNodes.forEach(sourceNode => {
-          if (sourceNode && sourceNode.data && sourceNode.data.value !== inputValue && sourceNode.data.value !== undefined) {
-            setInputValue(sourceNode.data.value);
-            setIsActive(true);
-            idTimeout = setTimeout(() => setIsActive(false), 1000);
-          }
-        });
+      sourceNodes.forEach((sourceNode) => {
+        if (
+          sourceNode &&
+          sourceNode.data &&
+          sourceNode.data.value !== inputValue &&
+          sourceNode.data.value !== undefined
+        ) {
+          setInputValue(sourceNode.data.value);
+          setIsActive(true);
+          idTimeout = setTimeout(() => setIsActive(false), 1000);
+        }
+      });
 
       return () => {
         clearTimeout(idTimeout);
       };
     }
-  }, [id, getSourceNodes, inputValue,data.value]);
+  }, [id, getSourceNodes, inputValue, data.value]);
 
   // Apply filter and propagate data
   useEffect(() => {
     if (inputValue !== null) {
       setIsFiltering(true);
-      
-      // Apply the filter based on the condition
+
       const config = {
         value: inputValue,
         operator: data.operator,
         target: data.filterValue,
-        type: data.valueType
-      }
+        type: data.valueType,
+      };
 
       const passesFilter = ConditionEvaluator.evaluate(config);
 
       try {
-        
-        // Update output value if it passes the filter
+        // Update filter history
+        setFilterHistory((prev) =>
+          [
+            {
+              value: inputValue,
+              passed: passesFilter,
+              timestamp: new Date().toLocaleTimeString(),
+            },
+            ...prev,
+          ].slice(0, 5)
+        ); // Keep last 5 entries
+
         if (passesFilter) {
           setOutputValue(inputValue);
-          // Propagate to connected nodes
           const targetNodes = getTargetNodes?.(id) ?? [];
           if (targetNodes.length > 0) {
             targetNodes.forEach((targetNode) => {
@@ -85,23 +110,41 @@ const FilterNode = ({
               }
             });
           }
+        } else if (isAlertEnabled) {
+          // Trigger alert for failed filter
+          console.log("Filter alert: Value did not pass filter condition");
         }
       } catch (error) {
         console.error("Error in filter operation:", error);
       }
-      
+
       setTimeout(() => setIsFiltering(false), 500);
     }
-  }, [inputValue, id, data.operator, data.filterValue, data.valueType, getTargetNodes, updateNodeData]);
+  }, [
+    inputValue,
+    id,
+    data.operator,
+    data.filterValue,
+    data.valueType,
+    getTargetNodes,
+    updateNodeData,
+    isAlertEnabled,
+  ]);
+
+  const handleAlertToggle = () => {
+    const newAlertState = !isAlertEnabled;
+    setIsAlertEnabled(newAlertState);
+    updateNodeData?.(id, { isAlertEnabled: newAlertState });
+  };
 
   return (
     <div
-      style={{border: `2px solid ${selected ? filterColor.from : "white"}`}}
+      style={{ border: `2px solid ${selected ? filterColor.from : "white"}` }}
       className={`
         shadow-lg rounded-lg bg-white border-2 
         transition-all duration-200 ease-in-out
         hover:shadow-xl transform hover:-translate-y-1
-        min-w-[220px]
+        min-w-[150px]
       `}
     >
       {/* Header */}
@@ -109,7 +152,7 @@ const FilterNode = ({
         className="text-white px-4 py-2 rounded-t-lg 
                     flex items-center justify-between"
         style={{
-          background: `linear-gradient(to right, ${filterColor.from}, ${filterColor.to})`
+          background: `linear-gradient(to right, ${filterColor.from}, ${filterColor.to})`,
         }}
       >
         <div className="flex items-center gap-2">
@@ -118,45 +161,147 @@ const FilterNode = ({
             {data.label || "Filter"}
           </span>
         </div>
-        <Activity
-          className={`w-4 h-4 transition-all duration-200
-          ${isActive || isFiltering ? "text-green-300 scale-125" : "text-white scale-100"}`}
-        />
+        <div className="flex items-center gap-2">
+          <button
+            onClick={handleAlertToggle}
+            className={`p-1 rounded-full transition-colors ${
+              isAlertEnabled ? "bg-white/20" : "hover:bg-white/20"
+            }`}
+            title={isAlertEnabled ? "Disable Alerts" : "Enable Alerts"}
+          >
+            {isAlertEnabled ? (
+              <Bell className="w-4 h-4" />
+            ) : (
+              <BellOff className="w-4 h-4" />
+            )}
+          </button>
+          <button
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="p-1 rounded-full hover:bg-white/20 transition-colors"
+            title="Advanced Settings"
+          >
+            {showAdvanced ? (
+              <ChevronUp className="w-4 h-4" />
+            ) : (
+              <ChevronDown className="w-4 h-4" />
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Body */}
       <div className="px-4 py-3 bg-gray-50">
-        <div className="space-y-2">
+        <div className="space-y-3">
           {/* Condition */}
-              <ConditionExpression currentValue={inputValue} condition={data.operator} payload={data.filterValue} />
+          <ConditionExpression
+            currentValue={inputValue}
+            condition={data.operator}
+            payload={data.filterValue}
+          />
 
-          {/* Input Value */}
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-600">Input:</span>
-            <div
-              className={`
-              px-3 py-1 rounded-full text-sm font-medium
-              ${inputValue !== null ? "bg-indigo-100 text-indigo-800" : "bg-gray-100 text-gray-600"}
-              ${isActive ? "animate-pulse" : ""}
-            `}
-            >
-              {inputValue !== null ? inputValue : "Waiting..."}
+          {/* Input/Output Values */}
+          <div className="grid grid-cols-2 gap-4">
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-600">
+                  Input:
+                </span>
+                <div
+                  className={`
+                  px-3 py-1 rounded-full text-sm font-medium
+                  ${
+                    inputValue !== null
+                      ? "bg-indigo-100 text-indigo-800"
+                      : "bg-gray-100 text-gray-600"
+                  }
+                  ${isActive ? "animate-pulse" : ""}
+                `}
+                >
+                  {inputValue !== null ? inputValue : "Waiting..."}
+                </div>
+              </div>
+            </div>
+
+            <div className="space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-sm font-medium text-gray-600">
+                  Output:
+                </span>
+                <div
+                  className={`
+                  px-3 py-1 rounded-full text-sm font-medium
+                  ${
+                    outputValue !== null
+                      ? "bg-green-100 text-green-800"
+                      : "bg-gray-100 text-gray-600"
+                  }
+                  ${isFiltering ? "animate-pulse" : ""}
+                `}
+                >
+                  {outputValue !== null ? outputValue : "No data passed"}
+                </div>
+              </div>
             </div>
           </div>
-          
-          {/* Output Value */}
-          <div className="flex items-center justify-between">
-            <span className="text-sm font-medium text-gray-600">Output:</span>
-            <div
-              className={`
-              px-3 py-1 rounded-full text-sm font-medium
-              ${outputValue !== null ? "bg-green-100 text-green-800" : "bg-gray-100 text-gray-600"}
-              ${isFiltering ? "animate-pulse" : ""}
-            `}
-            >
-              {outputValue !== null ? outputValue : "No data passed"}
+
+          {/* Advanced Settings */}
+          {showAdvanced && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Status:</span>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      outputValue !== null
+                        ? "bg-green-100 text-green-700"
+                        : "bg-gray-100 text-gray-400"
+                    }`}
+                  >
+                    {outputValue !== null ? "Active" : "Inactive"}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Alerts:</span>
+                  <span
+                    className={`px-2 py-1 rounded-full text-xs font-medium ${
+                      isAlertEnabled
+                        ? "bg-green-100 text-green-700"
+                        : "bg-gray-100 text-gray-400"
+                    }`}
+                  >
+                    {isAlertEnabled ? "Enabled" : "Disabled"}
+                  </span>
+                </div>
+
+                {/* Filter History */}
+                <div className="mt-2">
+                  <div className="text-sm text-gray-600 mb-2">
+                    Recent Activity:
+                  </div>
+                  <div className="space-y-2">
+                    {filterHistory.map((entry, index) => (
+                      <div
+                        key={index}
+                        className="flex items-center justify-between text-sm"
+                      >
+                        <div className="flex items-center gap-2">
+                          {entry.passed ? (
+                            <CheckCircle2 className="w-4 h-4 text-green-500" />
+                          ) : (
+                            <XCircle className="w-4 h-4 text-red-500" />
+                          )}
+                          <span className="text-gray-600">{entry.value}</span>
+                        </div>
+                        <span className="text-gray-400 text-xs">
+                          {entry.timestamp}
+                        </span>
+                      </div>
+                    ))}
+                  </div>
+                </div>
+              </div>
             </div>
-          </div>
+          )}
         </div>
       </div>
 
@@ -167,7 +312,7 @@ const FilterNode = ({
         id="target"
         style={{
           top: -4,
-          backgroundColor: filterColor.from
+          backgroundColor: filterColor.from,
         }}
         className="react-flow__handle-target"
         isConnectable={isConnectable}
@@ -179,7 +324,7 @@ const FilterNode = ({
         id="source"
         style={{
           bottom: -4,
-          backgroundColor: filterColor.from
+          backgroundColor: filterColor.from,
         }}
         className="react-flow__handle-source"
         isConnectable={isConnectable}
@@ -188,4 +333,4 @@ const FilterNode = ({
   );
 };
 
-export default memo(FilterNode); 
+export default memo(FilterNode);

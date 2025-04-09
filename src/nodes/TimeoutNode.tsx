@@ -1,5 +1,5 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { Timer, Play, Pause, RotateCcw, AlertCircle } from "lucide-react";
+import { Timer, Play, Pause, RotateCcw, AlertCircle, ChevronDown, ChevronUp, Clock, Bell, BellOff } from "lucide-react";
 import { useState, useEffect, memo } from "react";
 import { nodeColors } from "../utils/edgeStyles";
 import { type TimeoutNode } from "./types";
@@ -15,6 +15,8 @@ const selectorNode: SelectorNode = (state) => ({
 const TimeoutNode = ({ data, selected, id, isConnectable }: NodeProps<TimeoutNode>) => {
   const [remainingTime, setRemainingTime] = useState(data.remainingTime || data.duration);
   const [isActive, setIsActive] = useState(data.isActive);
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [isAlertEnabled, setIsAlertEnabled] = useState(data.isAlertEnabled);
   const timeoutColor = nodeColors.timeout;
   const { getSourceNodes, updateNodeData } = useStoreNode(useShallow(selectorNode));
   const sourceNodes = getSourceNodes?.(id) ?? [];
@@ -26,6 +28,10 @@ const TimeoutNode = ({ data, selected, id, isConnectable }: NodeProps<TimeoutNod
         setRemainingTime((prev) => {
           if (prev <= 1) {
             data.onTimeout?.();
+            if (isAlertEnabled) {
+              // Trigger alert notification
+              console.log("Timeout alert triggered!");
+            }
             return 0;
           }
           return prev - 1;
@@ -33,12 +39,17 @@ const TimeoutNode = ({ data, selected, id, isConnectable }: NodeProps<TimeoutNod
       }, 1000);
     }
     return () => clearInterval(timer);
-  }, [isActive, remainingTime, data.onTimeout]);
+  }, [isActive, remainingTime, data.onTimeout, isAlertEnabled]);
 
   const formatTime = (seconds: number) => {
     if (isNaN(seconds)) return "00:00";
-    const minutes = Math.floor(seconds / 60);
+    const hours = Math.floor(seconds / 3600);
+    const minutes = Math.floor((seconds % 3600) / 60);
     const remainingSeconds = seconds % 60;
+    
+    if (hours > 0) {
+      return `${hours.toString().padStart(2, '0')}:${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
+    }
     return `${minutes.toString().padStart(2, '0')}:${remainingSeconds.toString().padStart(2, '0')}`;
   };
 
@@ -66,12 +77,41 @@ const TimeoutNode = ({ data, selected, id, isConnectable }: NodeProps<TimeoutNod
     });
   };
 
+  const handleDurationChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const newDuration = parseInt(e.target.value);
+    if (!isNaN(newDuration) && newDuration > 0) {
+      updateNodeData?.(id, { 
+        duration: newDuration,
+        remainingTime: newDuration
+      });
+      setRemainingTime(newDuration);
+    }
+  };
+
+  const handleAlertToggle = () => {
+    const newAlertState = !isAlertEnabled;
+    setIsAlertEnabled(newAlertState);
+    updateNodeData?.(id, { isAlertEnabled: newAlertState });
+  };
+
+  const getStatusColor = () => {
+    if (remainingTime === 0) return "bg-red-100 text-red-700";
+    if (isActive) return "bg-green-100 text-green-700";
+    return "bg-gray-100 text-gray-700";
+  };
+
+  const getStatusText = () => {
+    if (remainingTime === 0) return "Timed Out";
+    if (isActive) return "Running";
+    return "Paused";
+  };
+
   return (
     <div
+      style={{border: `2px solid ${selected ? timeoutColor.from : "white"}`}}
       className={`
         bg-white
         shadow-lg rounded-lg border-2
-        ${selected ? "border-purple-500" : "border-gray-200"}
         transition-all duration-300 ease-in-out
         hover:shadow-xl transform hover:-translate-y-1
         min-w-[300px]
@@ -90,45 +130,35 @@ const TimeoutNode = ({ data, selected, id, isConnectable }: NodeProps<TimeoutNod
           <span className="font-semibold">Timeout</span>
         </div>
         <div className="flex items-center gap-2">
-          <div className="text-xs bg-white/20 px-2 py-1 rounded-full">
-            {getProgressPercentage().toFixed(0)}%
-          </div>
-          <div className="flex items-center gap-1">
-            {!isActive ? (
-              <button
-                onClick={handleStart}
-                className="p-1 rounded-full hover:bg-white/20 transition-colors"
-                title="Start Timer"
-              >
-                <Play className="w-4 h-4" />
-              </button>
-            ) : (
-              <button
-                onClick={handlePause}
-                className="p-1 rounded-full hover:bg-white/20 transition-colors"
-                title="Pause Timer"
-              >
-                <Pause className="w-4 h-4" />
-              </button>
-            )}
-            <button
-              onClick={handleReset}
-              className="p-1 rounded-full hover:bg-white/20 transition-colors"
-              title="Reset Timer"
-            >
-              <RotateCcw className="w-4 h-4" />
-            </button>
-          </div>
+          <button
+            onClick={handleAlertToggle}
+            className={`p-1 rounded-full transition-colors ${
+              isAlertEnabled ? 'bg-white/20' : 'hover:bg-white/20'
+            }`}
+            title={isAlertEnabled ? "Disable Alert" : "Enable Alert"}
+          >
+            {isAlertEnabled ? <Bell className="w-4 h-4" /> : <BellOff className="w-4 h-4" />}
+          </button>
+          <button
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="p-1 rounded-full hover:bg-white/20 transition-colors"
+            title="Advanced Settings"
+          >
+            {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
       {/* Body */}
       <div className="px-4 py-3">
-        <div className="space-y-3">
+        <div className="space-y-4">
           {/* Timer Display */}
-          <div className="flex items-center justify-center space-x-2">
-            <div className="text-3xl font-bold text-gray-800">
+          <div className="flex flex-col items-center space-y-2">
+            <div className="text-4xl font-bold text-gray-800">
               {formatTime(remainingTime)}
+            </div>
+            <div className="text-sm text-gray-500">
+              {formatTime(data.duration)} total duration
             </div>
           </div>
 
@@ -147,36 +177,72 @@ const TimeoutNode = ({ data, selected, id, isConnectable }: NodeProps<TimeoutNod
             />
           </div>
 
-          {/* Configuration Display */}
-          <div className="grid grid-cols-2 gap-4">
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Duration:</span>
-                <span className="font-medium">{formatTime(data.duration)}</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Remaining:</span>
-                <span className="font-medium">{formatTime(remainingTime)}</span>
-              </div>
-            </div>
-
-            <div className="space-y-2">
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Progress:</span>
-                <span className="font-medium">{getProgressPercentage().toFixed(0)}%</span>
-              </div>
-              <div className="flex items-center justify-between text-sm">
-                <span className="text-gray-600">Status:</span>
-                <span className={`px-2 py-1 rounded-full text-xs font-medium
-                  ${remainingTime === 0 ? "bg-red-100 text-red-700" :
-                    isActive ? "bg-green-100 text-green-700" :
-                    "bg-gray-100 text-gray-700"}`}>
-                  {remainingTime === 0 ? "Timed Out" :
-                    isActive ? "Running" : "Paused"}
-                </span>
-              </div>
-            </div>
+          {/* Controls */}
+          <div className="flex justify-center gap-2">
+            {!isActive ? (
+              <button
+                onClick={handleStart}
+                className="p-2 rounded-full bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
+                title="Start Timer"
+              >
+                <Play className="w-5 h-5" />
+              </button>
+            ) : (
+              <button
+                onClick={handlePause}
+                className="p-2 rounded-full bg-yellow-100 text-yellow-700 hover:bg-yellow-200 transition-colors"
+                title="Pause Timer"
+              >
+                <Pause className="w-5 h-5" />
+              </button>
+            )}
+            <button
+              onClick={handleReset}
+              className="p-2 rounded-full bg-gray-100 text-gray-700 hover:bg-gray-200 transition-colors"
+              title="Reset Timer"
+            >
+              <RotateCcw className="w-5 h-5" />
+            </button>
           </div>
+
+          {/* Advanced Settings */}
+          {showAdvanced && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <label className="text-sm text-gray-600">Duration (seconds):</label>
+                  <input
+                    type="number"
+                    value={data.duration}
+                    onChange={handleDurationChange}
+                    min="1"
+                    style={{border: `1px solid ${timeoutColor.from}`}}
+                    className="px-2 py-1 rounded-md text-sm w-24"
+                  />
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Status:</span>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${getStatusColor()}`}>
+                    {getStatusText()}
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Progress:</span>
+                  <span className="font-medium text-blue-600">
+                    {getProgressPercentage().toFixed(0)}%
+                  </span>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Alert:</span>
+                  <span className={`px-2 py-1 rounded-full text-xs font-medium ${
+                    isAlertEnabled ? "bg-green-100 text-green-700" : "bg-gray-100 text-gray-400"
+                  }`}>
+                    {isAlertEnabled ? "Enabled" : "Disabled"}
+                  </span>
+                </div>
+              </div>
+            </div>
+          )}
 
           {/* Connected Sensors */}
           {sourceNodes.length > 0 && (

@@ -188,6 +188,17 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
               logs: [],
               isActive: true,
             }
+          : type === "datetime"
+          ? {
+              label: "DateTime Node",
+              data: {
+                time: "00:00",
+                date: "2021-01-01",
+                isActive: true,
+                repeat: false,
+                activeDays: [],
+              },
+            }
           : { label: `${type} Node` },
     };
 

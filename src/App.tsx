@@ -33,6 +33,7 @@ import "./styles/edges.css";
 import "@xyflow/react/dist/style.css";
 
 import "./styles/global-handles.css";
+import Toaster from "./components/Toaster";
 
 const edgeTypes = {
   custom: CustomEdge,
@@ -118,7 +119,8 @@ export default function App() {
   useWebSocket(WS_URL, handleWebSocketMessage);
 
   return (
-    <div className=" relative flex h-screen">
+    <div ref={ref} className="w-full h-full">
+      <Toaster position="top-right" />
       {/* Left Sidebar */}
       <div className="absolute left-0 z-10 w-fit h-full">
         <LeftSideDragNodes onDragStart={onDragStart} />

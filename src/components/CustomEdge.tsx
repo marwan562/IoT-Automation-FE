@@ -4,18 +4,15 @@ import {
   getBezierPath,
   MarkerType,
   Node,
+  EdgeLabelRenderer,
 } from "@xyflow/react";
 import { getEdgeStyle, generateAllGradients } from "../utils/edgeStyles";
 import { useStoreNode } from "../store";
 import { useShallow } from "zustand/shallow";
-import { useCallback, useMemo } from "react";
+import { useCallback, useMemo, memo, useState } from "react";
 import type { NodeType } from "../utils/edgeStyles";
-import { Trash2 } from "lucide-react";
-import { SelectorNode } from "../store/type";
+import EdgeMenu from "./EdgeMenu";
 
-const selectorNode: SelectorNode = (state) => ({
-  removeEdge: state.removeEdge,
-});
 
 export function CustomEdge({
   id,
@@ -29,13 +26,12 @@ export function CustomEdge({
   source,
   target,
 }: EdgeProps & { sourceNode?: Node; targetNode?: Node }) {
-  const { removeEdge } = useStoreNode(useShallow(selectorNode));
-  const [edgePath] = getBezierPath({
+  const [edgePath, labelX, labelY] = getBezierPath({
     sourceX,
     sourceY,
+    sourcePosition,
     targetX,
     targetY,
-    sourcePosition,
     targetPosition,
   });
 
@@ -57,12 +53,6 @@ export function CustomEdge({
     };
   }, [source, target, sourceX, sourceY, targetX, targetY]);
 
-  const onEdgeClick = useCallback(() => {
-    if (removeEdge) {
-      console.log(id);
-      removeEdge(id);
-    }
-  }, [id, removeEdge]);
 
   // Generate all the possible gradient combinations for the defs section
   const allGradients = useMemo(() => 
@@ -105,40 +95,33 @@ export function CustomEdge({
         }}
         markerEnd={style.markerEnd}
         className={`react-flow__edge-path ${selected ? "selected" : ""}`}
-        onClick={selected ? onEdgeClick : undefined}
       />
-      <g
-        transform={`translate(${(sourceX + targetX) / 2}, ${
-          (sourceY + targetY) / 2
-        })`}
-        className="edge-button"
-      >
-        <circle
-          r="12"
-          fill="white"
-          className="edge-button-bg"
-          filter="url(#glow)"
-        />
-        {selected && (
-          <foreignObject
-            x="-12"
-            y="-12"
-            width="24"
-            height="24"
-            className="edge-button-icon"
-            onClick={(event) => {
-              if (selected) {
-                event.stopPropagation();
-                onEdgeClick();
-              }
-            }}
-          >
-            <div className="flex items-center justify-center w-full h-full">
-              <Trash2 className="w-4 h-4 text-gray-600 hover:text-red-500 transition-colors" />
+
+      {/* Edge Label and Menu */}
+      <EdgeLabelRenderer>
+        <div
+          style={{
+            position: 'absolute',
+            transform: `translate(-50%, -50%) translate(${labelX}px,${labelY}px)`,
+            pointerEvents: 'all',
+          }}
+          className="nodrag nopan"
+        >
+          {selected && (
+            <div className="relative">
+              <div className="absolute -translate-x-1/2 -translate-y-1/2">
+                <EdgeMenu
+                  edgeId={id}
+                  source={source}
+                  target={target}
+                />
+              </div>
             </div>
-          </foreignObject>
-        )}
-      </g>
+          )}
+        </div>
+      </EdgeLabelRenderer>
     </>
   );
 }
+
+export default memo(CustomEdge);

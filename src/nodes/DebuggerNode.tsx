@@ -1,6 +1,6 @@
 import { Handle, type NodeProps, Position } from "@xyflow/react";
-import { Bug, AlertCircle, AlertTriangle, CheckCircle2, Info, Activity } from "lucide-react";
-import { memo, useEffect, useRef } from "react";
+import { Bug, AlertCircle, AlertTriangle, CheckCircle2, Info, Activity, ChevronDown, ChevronUp, Filter, Trash2, Download, Search, Settings } from "lucide-react";
+import { memo, useEffect, useRef, useState } from "react";
 import { useStoreNode } from "../store";
 import { useShallow } from "zustand/shallow";
 import { SelectorNode } from "../store/type";
@@ -17,6 +17,11 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
   const sourceNodes = getSourceNodes?.(id) ?? [];
   const debuggerColor = nodeColors.debugger;
   const lastValuesRef = useRef<Record<string, any>>({});
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const [logLevelFilter, setLogLevelFilter] = useState<string>("all");
+  const [autoScroll, setAutoScroll] = useState(true);
+  const logsEndRef = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const newLogs: { timestamp: string; message: string; level: string }[] = [];
@@ -27,7 +32,6 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
       const currentValue = node.data.value;
       const lastValue = lastValuesRef.current[node.id];
       
-      // Only log if value has changed
       if (currentValue !== lastValue) {
         const timestamp = new Date().toLocaleTimeString();
         const message = `${node.data.label}: ${currentValue}`;
@@ -41,10 +45,16 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
         logs: [
           ...(data.logs || []),
           ...newLogs
-        ].slice(-100) // Keep last 100 logs
+        ].slice(-100)
       });
     }
   }, [sourceNodes, id, updateNodeData]);
+
+  useEffect(() => {
+    if (autoScroll && logsEndRef.current) {
+      logsEndRef.current.scrollIntoView({ behavior: "smooth" });
+    }
+  }, [data.logs, autoScroll]);
 
   const getLogIcon = (level: string) => {
     switch (level) {
@@ -59,6 +69,40 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
     }
   };
 
+  const getLogColor = (level: string) => {
+    switch (level) {
+      case "error":
+        return "bg-red-100 text-red-700";
+      case "warning":
+        return "bg-yellow-100 text-yellow-700";
+      case "success":
+        return "bg-green-100 text-green-700";
+      default:
+        return "bg-blue-100 text-blue-700";
+    }
+  };
+
+  const handleClearLogs = () => {
+    updateNodeData?.(id, { logs: [] });
+  };
+
+  const handleExportLogs = () => {
+    const logData = JSON.stringify(data.logs, null, 2);
+    const blob = new Blob([logData], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `debugger-logs-${new Date().toISOString()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const filteredLogs = (data.logs || []).filter(log => {
+    const matchesSearch = log.message.toLowerCase().includes(searchQuery.toLowerCase());
+    const matchesLevel = logLevelFilter === "all" || log.level === logLevelFilter;
+    return matchesSearch && matchesLevel;
+  });
+
   const logStats = (data.logs || []).reduce((acc, log) => {
     acc[log.level] = (acc[log.level] || 0) + 1;
     return acc;
@@ -68,6 +112,7 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
     <div
       style={{border: `2px solid ${selected ? debuggerColor.from : "white"}`}}
       className={`
+        bg-white
         shadow-lg rounded-lg border-2
         transition-all duration-300 ease-in-out
         hover:shadow-xl transform hover:-translate-y-1
@@ -96,12 +141,46 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
               {sourceNodes.length} sensors
             </div>
           )}
+          <button
+            onClick={() => setShowAdvanced(!showAdvanced)}
+            className="p-1 rounded-full hover:bg-white/20 transition-colors"
+            title="Advanced Settings"
+          >
+            {showAdvanced ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
         </div>
       </div>
 
       {/* Body */}
       <div className="px-4 py-3">
         <div className="space-y-4">
+          {/* Search and Filter */}
+          <div className="flex gap-2">
+            <div className="relative flex-1">
+              <Search className="absolute left-2 top-1/2 transform -translate-y-1/2 w-4 h-4 text-gray-400" />
+              <input
+                type="text"
+                placeholder="Search logs..."
+                value={searchQuery}
+                onChange={(e) => setSearchQuery(e.target.value)}
+                style={{border: `1px solid ${debuggerColor.from}`}}
+                className="w-full pl-8 pr-2 py-1 text-sm rounded-md focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+            <select
+              value={logLevelFilter}
+              onChange={(e) => setLogLevelFilter(e.target.value)}
+              className="text-sm border rounded-md px-2 py-1 focus:outline-none focus:ring-2 focus:ring-blue-500"
+              style={{border: `1px solid ${debuggerColor.from}`}}
+            >
+              <option value="all">All Levels</option>
+              <option value="info">Info</option>
+              <option value="warning">Warning</option>
+              <option value="error">Error</option>
+              <option value="success">Success</option>
+            </select>
+          </div>
+
           {/* Log Statistics */}
           <div className="grid grid-cols-2 gap-4">
             <div className="space-y-2">
@@ -126,6 +205,45 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
             </div>
           </div>
 
+          {/* Advanced Settings */}
+          {showAdvanced && (
+            <div className="mt-4 pt-4 border-t border-gray-200">
+              <div className="space-y-3">
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Auto-scroll:</span>
+                  <label className="relative inline-flex items-center cursor-pointer">
+                    <input
+                      type="checkbox"
+                      checked={autoScroll}
+                      onChange={(e) => setAutoScroll(e.target.checked)}
+                      className="sr-only peer"
+                    />
+                    <div className="w-11 h-6 bg-gray-200 peer-focus:outline-none peer-focus:ring-4 peer-focus:ring-blue-300 rounded-full peer peer-checked:after:translate-x-full peer-checked:after:border-white after:content-[''] after:absolute after:top-[2px] after:left-[2px] after:bg-white after:border-gray-300 after:border after:rounded-full after:h-5 after:w-5 after:transition-all peer-checked:bg-blue-600"></div>
+                  </label>
+                </div>
+                <div className="flex items-center justify-between">
+                  <span className="text-sm text-gray-600">Actions:</span>
+                  <div className="flex gap-2">
+                    <button
+                      onClick={handleClearLogs}
+                      className="p-1 rounded-full bg-red-100 text-red-700 hover:bg-red-200 transition-colors"
+                      title="Clear Logs"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={handleExportLogs}
+                      className="p-1 rounded-full bg-green-100 text-green-700 hover:bg-green-200 transition-colors"
+                      title="Export Logs"
+                    >
+                      <Download className="w-4 h-4" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
           {/* Connected Sensors */}
           {sourceNodes.length > 0 && (
             <div className="mt-2 pt-2 border-t border-gray-200">
@@ -146,7 +264,7 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
 
           {/* Log Display */}
           <div className="mt-4 max-h-[200px] overflow-y-auto">
-            {(data.logs || []).map((log, index) => (
+            {filteredLogs.map((log, index) => (
               <div
                 key={index}
                 className="flex items-start gap-2 py-2 border-b border-gray-100 last:border-0"
@@ -155,11 +273,7 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
                 <div className="flex-1">
                   <div className="flex items-center justify-between">
                     <span className="text-xs text-gray-500">{log.timestamp}</span>
-                    <span className={`text-xs font-medium px-2 py-1 rounded-full
-                      ${log.level === "error" ? "bg-red-100 text-red-700" :
-                        log.level === "warning" ? "bg-yellow-100 text-yellow-700" :
-                        log.level === "success" ? "bg-green-100 text-green-700" :
-                        "bg-blue-100 text-blue-700"}`}>
+                    <span className={`text-xs font-medium px-2 py-1 rounded-full ${getLogColor(log.level)}`}>
                       {log.level}
                     </span>
                   </div>
@@ -167,6 +281,7 @@ const DebuggerNode = ({ data, selected, id, isConnectable }: NodeProps<DebuggerN
                 </div>
               </div>
             ))}
+            <div ref={logsEndRef} />
           </div>
         </div>
       </div>
