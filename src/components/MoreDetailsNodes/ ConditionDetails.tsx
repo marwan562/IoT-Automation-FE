@@ -1,12 +1,8 @@
 import { NodeProps } from "@xyflow/react";
-import {
-  AppNode,
-  ConditionNode,
-  Operations,
-} from "../../nodes/types";
+import { AppNode, ConditionNode, Operations } from "../../nodes/types";
 import { ChangeEvent, FocusEvent, useEffect, useState } from "react";
 import { operations, operators } from "../../constant";
-import { ArrowLeftRight, Binary, Equal } from "lucide-react";
+import { ArrowLeftRight, Binary, Equal, Send } from "lucide-react";
 import { Operator } from "../../types";
 
 type TProps = {
@@ -30,6 +26,9 @@ const ConditionDetails = (props: TProps) => {
   const [payload, setPayload] = useState<string | number>(
     firstCondition[operator as Operator]?.[1] ?? ""
   );
+
+  const [trueValue, setTrueValue] = useState(data.outputTruePath || "");
+  const [falseValue, setFalseValue] = useState(data.outputFalsePath || "");
 
   const handleConvertOperation = (e: ChangeEvent<HTMLSelectElement>) => {
     const operation = e.target.value as Operations;
@@ -66,8 +65,6 @@ const ConditionDetails = (props: TProps) => {
     });
   };
 
-  console.log("operation", typeof payload);
-
   useEffect(() => {
     if (firstCondition[operator]) {
       const value = firstCondition[operator][1];
@@ -80,11 +77,9 @@ const ConditionDetails = (props: TProps) => {
         setConvertOperation("number");
       }
 
-      console.log("type", type);
-
       setPayload(value); // Set the initial threshold value
     }
-  }, [data.operator, firstCondition]);
+  }, [data.operator, firstCondition, operator]);
 
   return (
     <div className="space-y-6">
@@ -155,7 +150,7 @@ const ConditionDetails = (props: TProps) => {
           </span>
           <div className="font-mono text-sm">
             <span className="text-purple-600">if</span>
-            <span className="text-gray-600"> (value) </span>
+            <span className="text-gray-600"> ({data.value}) </span>
             <span className="text-purple-600">{data.operator}</span>
             <span className="text-gray-600"> ({payload})</span>
           </div>
@@ -165,6 +160,48 @@ const ConditionDetails = (props: TProps) => {
       <div className="pt-2 border-t border-gray-200">
         <p className="text-xs text-gray-500">
           Configure how the condition should evaluate incoming values
+        </p>
+      </div>
+      {/* Output Button Section */}
+      <div className="space-y-2">
+        <div className="flex items-center gap-2 text-green-600">
+          <Send className="w-4 h-4" />
+          <label className="text-sm font-medium">Output True Path</label>
+        </div>
+        {/* True Path */}
+        <div className="grid grid-row-2 gap-3">
+          <div className="space-y-2">
+            <input
+              type="text"
+              value={trueValue}
+              onChange={(e) => setTrueValue(e.target.value)}
+              onBlur={() => handleUpdate({ outputTruePath: trueValue })}
+              placeholder="Value to send if true"
+              className="w-full px-3 py-2 rounded-lg border border-gray-300
+                       focus:ring-2 focus:ring-purple-500 focus:border-purple-500
+                       transition-all duration-200 text-sm"
+            />{" "}
+          </div>
+          {/* False Path */}
+          <div className="space-y-2">
+            <div className="flex items-center gap-2 text-red-600">
+              <Send className="w-4 h-4" />
+              <label className="text-sm font-medium">Output False Path</label>
+            </div>
+            <input
+              type="text"
+              value={falseValue}
+              onChange={(e) => setFalseValue(e.target.value)}
+              onBlur={() => handleUpdate({ outputFalsePath: falseValue })}
+              placeholder="Value to send if false"
+              className="w-full px-3 py-2 rounded-lg border border-gray-300
+                     focus:ring-2 focus:ring-purple-500 focus:border-purple-500
+                     transition-all duration-200 text-sm"
+            />
+          </div>
+        </div>
+        <p className="text-xs text-gray-500 mt-1">
+          Enter values to send when condition evaluates to true or false
         </p>
       </div>
     </div>

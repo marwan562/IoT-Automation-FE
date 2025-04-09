@@ -1,6 +1,5 @@
 import type { Node, BuiltInNode, Position } from "@xyflow/react";
 import { Operator } from "../types";
-import { MqttOptions } from "../hooks/useConnectMqtt";
 
 export type Condition = {
   [key in string]?: [Variable, string];
@@ -26,12 +25,14 @@ interface TConditionLabel<T> {
   operator: Operator;
   value: T; // this value come from the sensor or others connected nodes
   if: Condition[];
+  outputTruePath: T;
+  outputFalsePath: T;
   width?: number;
   height?: number;
   [key: string]: unknown;
 }
 
-export interface TActuatorLabel extends MqttOptions{
+export interface TActuatorLabel {
   label: string;
   topic: string;
   status: string;
@@ -66,18 +67,18 @@ export interface TDateTimeLabel {
 
 export interface LogEntry {
   message: string;
-  level: 'info' | 'warning' | 'error';
+  level: "info" | "warning" | "error";
   timestamp: string;
 }
 
 export interface DebuggerNode {
   id: string;
-  type: 'debugger';
+  type: "debugger";
   position: { x: number; y: number };
   data: {
     label: string;
     isActive: boolean;
-    logLevel: 'info' | 'warning' | 'error';
+    logLevel: "info" | "warning" | "error";
     autoScroll: boolean;
     logs: LogEntry[];
     onTrigger?: (data: any) => void;
