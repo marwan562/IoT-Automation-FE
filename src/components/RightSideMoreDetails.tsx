@@ -47,10 +47,8 @@ function RightSideMoreDetails({ id, type, data }: TProps) {
   const renderDetailsNode = createElement(
     detailsNodeByType[type as Exclude<AppNode["type"], undefined>],
     {
-      data: type === 'datetime' ? data.data : data,
-      handleUpdate: (updatedData: Partial<AppNode>) => {
-        updateNodeData(id, updatedData);
-      },
+      data,
+      handleUpdate,
     }
   );
 

@@ -34,6 +34,7 @@ import "@xyflow/react/dist/style.css";
 
 import "./styles/global-handles.css";
 import Toaster from "./components/Toaster";
+import Speaker from "./components/Speaker";
 
 const edgeTypes = {
   custom: CustomEdge,

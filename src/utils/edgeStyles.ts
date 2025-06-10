@@ -1,17 +1,9 @@
 import { CSSProperties } from "react";
 import React from "react";
-
-export type NodeType =
-  | "sensor"
-  | "condition"
-  | "filter"
-  | "actuator"
-  | "dateTime"
-  | "debugger"
-  | "timeout";
+import { NodeTypes } from "../nodes/types";
 
 // Node type base colors
-export const nodeColors: Record<NodeType, { from: string; to: string }> = {
+export const nodeColors: Record<NodeTypes, { from: string; to: string }> = {
   sensor: { from: "#3B82F6", to: "#60A5FA" }, // Blue
   condition: { from: "#8B5CF6", to: "#A78BFA" }, // Purple
   filter: { from: "#EC4899", to: "#F472B6" }, // Pink
@@ -19,12 +11,13 @@ export const nodeColors: Record<NodeType, { from: string; to: string }> = {
   dateTime: { from: "#F59E0B", to: "#FBBF24" }, // yellow 
   debugger: { from: "#10B981", to: "#34D399" }, // Green
   timeout: { from: "#F59E0B", to: "#FBBF24" }, // Amber
+  "ai-analysis": { from: "#6366F1", to: "#818CF8" }, // Indigo
 };
 
 // Dynamic gradient generation with direction awareness
 export const getGradientId = (
-  sourceType: NodeType, 
-  targetType: NodeType,
+  sourceType: NodeTypes, 
+  targetType: NodeTypes,
   sourceX: number,
   sourceY: number,
   targetX: number,
@@ -37,8 +30,8 @@ export const getGradientId = (
 };
 
 export const getEdgeStyle = (
-  sourceType: NodeType,
-  targetType: NodeType,
+  sourceType: NodeTypes,
+  targetType: NodeTypes,
   sourceX: number,
   sourceY: number,
   targetX: number,
@@ -54,13 +47,8 @@ export const getEdgeStyle = (
 };
 
 // Function to generate all possible gradients for the defs section
-export const generateAllGradients = (
-  sourceX: number,
-  sourceY: number, 
-  targetX: number,
-  targetY: number
-): React.ReactElement[] => {
-  const nodeTypes: NodeType[] = ["sensor", "actuator", "condition", "filter", "dateTime", "debugger", "timeout"];
+export const generateAllGradients = (): React.ReactElement[] => {
+  const nodeTypes: NodeTypes[] = ["sensor", "actuator", "condition", "filter", "dateTime", "debugger", "timeout", "ai-analysis"];
   const gradients: React.ReactElement[] = [];
   
   

@@ -7,6 +7,7 @@ import DebuggerNode from "./DebuggerNode";
 import TimeoutNode from "./TimeoutNode";
 import { PositionLoggerNode } from "./PositionLoggerNode";
 import DeviceLoggerNode from "./DeviceLoggerNode";
+import AIAnalysisNode from "./AIAnalysisNode";
 import type { NodeTypes } from "@xyflow/react";
 
 export const nodeTypes = {
@@ -19,4 +20,5 @@ export const nodeTypes = {
   dateTime: DateTimeNode,
   debugger: DebuggerNode,
   timeout: TimeoutNode,
+  "ai-analysis": AIAnalysisNode,
 } satisfies NodeTypes;

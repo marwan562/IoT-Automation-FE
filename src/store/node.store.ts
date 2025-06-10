@@ -44,7 +44,7 @@ const useStoreNode = create<AppStateNode>((set, get) => ({
                 ...node,
                 data: {
                   ...node.data,
-                  value: sourceNode.data.value, // This is the value from the source node
+                  sourcesourceNode: sourceNode.data, // This is the data from the source node
                 },
               }
             : node

@@ -10,6 +10,7 @@ import {
   Clock,
   Bug,
   Timer,
+  Brain,
 } from "lucide-react";
 import { useEffect, useRef, useState } from "react";
 import { useStoreDialog } from "../store";
@@ -77,6 +78,12 @@ const LeftSideDragNodes = ({ onDragStart }: TProps) => {
       label: "Debugger Node",
       icon: Bug,
       description: "Monitors and logs system events",
+    },
+    {
+      type: "ai-analysis",
+      label: "AI Analysis Node",
+      icon: Brain,
+      description: "Analyzes data using AI",
     },
   ];
 

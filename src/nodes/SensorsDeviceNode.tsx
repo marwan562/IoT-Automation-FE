@@ -46,12 +46,12 @@ const SensorsDeviceNode = ({
       targetNodes.forEach((targetNode) => {
         if (targetNode) {
           updateNodeData?.(targetNode.id, {
-            value,
+            sourceNode: data,
           });
         }
       });
     }
-  }, [value, id, getTargetNodes, updateNodeData]);
+  }, [value, id, getTargetNodes, 1]);
 
   // Get sensor colors from our color system
   const sensorColor = nodeColors.sensor;

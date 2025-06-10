@@ -1,5 +1,22 @@
-import type { Node, BuiltInNode, Position } from "@xyflow/react";
+import type { Node, BuiltInNode } from "@xyflow/react";
 import { Operator } from "../types";
+
+export type NodeTypes =
+  | "sensor"
+  | "condition"
+  | "filter"
+  | "actuator"
+  | "dateTime"
+  | "debugger"
+  | "timeout"
+  | "ai-analysis";
+
+interface NodeType {
+  sourceNode?: TSensorLabel;
+  width?: number;
+  height?: number;
+  [key: string]: unknown;
+}
 
 export type Condition = {
   [key in string]?: [Variable, string];
@@ -11,48 +28,36 @@ type Variable = {
 
 export type ValuesSensor = string | number;
 
-interface TSensorLabel {
+interface TSensorLabel extends NodeType {
   label: string;
   topic: string;
   value: ValuesSensor;
-  width?: number;
-  height?: number;
-  [key: string]: unknown;
 }
 
-interface TConditionLabel<T> {
+interface TConditionLabel<T> extends NodeType {
   label: string;
   operator: Operator;
   value: T; // this value come from the sensor or others connected nodes
   if: Condition[];
   outputTruePath: T;
   outputFalsePath: T;
-  width?: number;
-  height?: number;
-  [key: string]: unknown;
 }
 
-export interface TActuatorLabel {
+export interface TActuatorLabel extends NodeType {
   label: string;
   topic: string;
   status: string;
-  width?: number;
-  height?: number;
-  [key: string]: unknown;
 }
 
-interface TFilterLabel {
+interface TFilterLabel extends NodeType {
   label: string;
   operator: Operator;
   filterValue: ValuesSensor;
   valueType: "number" | "text";
   value?: ValuesSensor; // Optional as it will be set by connected nodes
-  width?: number;
-  height?: number;
-  [key: string]: unknown;
 }
 
-export interface TDateTimeLabel {
+export interface TDateTimeLabel extends NodeType {
   label?: string;
   time: string;
   date: string;
@@ -60,46 +65,40 @@ export interface TDateTimeLabel {
   repeat: boolean;
   activeDays: number[];
   onTrigger?: () => void;
-  width?: number;
-  height?: number;
-  [key: string]: unknown;
 }
 
-export interface LogEntry {
+export interface LogEntry extends NodeType {
   message: string;
   level: "info" | "warning" | "error";
   timestamp: string;
 }
 
-export interface DebuggerNode {
-  id: string;
-  type: "debugger";
-  position: { x: number; y: number };
-  data: {
-    label: string;
-    isActive: boolean;
-    logLevel: "info" | "warning" | "error";
-    autoScroll: boolean;
-    logs: LogEntry[];
-    onTrigger?: (data: any) => void;
-    width?: number;
-    height?: number;
-  };
-  width?: number;
-  height?: number;
-  sourcePosition?: Position;
-  targetPosition?: Position;
+export interface TDebuggerLabel<T> extends NodeType {
+  label: string;
+  isActive: boolean;
+  logLevel: "info" | "warning" | "error";
+  autoScroll: boolean;
+  logs: LogEntry[];
+  value: T;
+  onTrigger?: (data: any) => void;
 }
 
-interface TTimeoutLabel {
+interface TTimeoutLabel extends NodeType {
   label: string;
   duration: number;
   isActive: boolean;
   remainingTime: number;
   onTimeout: () => void;
-  width?: number;
-  height?: number;
-  [key: string]: unknown;
+}
+
+// New AI Analysis node type
+export interface TAIAnalysisLabel extends NodeType {
+  label: string;
+  value?: ValuesSensor; // Input value from connected node
+  instruction: string; // User provided instructions for the analysis
+  result: string; // The analysis result
+  isProcessing: boolean; // Flag for when analysis is running
+  error?: string; // Error message if analysis fails
 }
 
 export type PositionLoggerNode = Node<{ label: string }, "position-logger">;
@@ -108,8 +107,10 @@ export type SensorsDeviceNode = Node<TSensorLabel, "sensor">;
 export type ConditionNode = Node<TConditionLabel<ValuesSensor>, "condition">;
 export type ActuatorNode = Node<TActuatorLabel, "actuator">;
 export type FilterNode = Node<TFilterLabel, "filter">;
+export type DebuggerNode = Node<TDebuggerLabel<ValuesSensor>, "debugger">;
 export type DateTimeNode = Node<TDateTimeLabel, "dateTime">;
 export type TimeoutNode = Node<TTimeoutLabel, "timeout">;
+export type AIAnalysisNode = Node<TAIAnalysisLabel, "ai-analysis">; // New node type
 
 export type CustomNode =
   | PositionLoggerNode
@@ -119,7 +120,8 @@ export type CustomNode =
   | ActuatorNode
   | FilterNode
   | DateTimeNode
-  | TimeoutNode;
+  | TimeoutNode
+  | AIAnalysisNode; // Add to CustomNode union type
 
 export type AppNode = BuiltInNode | CustomNode;
 
