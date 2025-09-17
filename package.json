@@ -11,7 +11,7 @@
   "private": true,
   "dependencies": {
     "@tailwindcss/vite": "^4.0.16",
-    "@xyflow/react": "^12.4.4",
+    "@xyflow/react": "^12.8.5",
     "axios": "^1.8.4",
     "framer-motion": "^12.6.3",
     "lucide-react": "^0.484.0",
